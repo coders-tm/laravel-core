@@ -82,7 +82,7 @@ class RenewSubscription
             $isPaid = $invoice->fresh()->is_paid;
         }
 
-        if (! $isPaid && $invoice && config('coderstm.wallet.auto_charge_on_renewal', true) && $subscription->user) {
+        if (! $isPaid && $invoice && config('coderstm.payment-providers.wallet.auto_charge_on_renewal', true) && $subscription->user) {
             try {
                 if ($subscription->user->hasWalletBalance((float) $invoice->grand_total)) {
                     $this->chargeFromWallet($subscription, $invoice);

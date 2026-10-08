@@ -140,7 +140,7 @@ class WalletTest extends TestCase
     public function subscription_charges_from_wallet_on_renewal_if_balance_available()
     {
         // Disable wallet auto-charge for initial subscription creation
-        config(['coderstm.wallet.auto_charge_on_renewal' => false]);
+        config(['coderstm.payment-providers.wallet.enabled' => false]);
 
         // Create a plan
         $plan = Plan::factory()->create([
@@ -156,7 +156,7 @@ class WalletTest extends TestCase
         $subscription->paymentConfirmation();
 
         // Now enable wallet auto-charge and add balance
-        config(['coderstm.wallet.auto_charge_on_renewal' => true]);
+        config(['coderstm.payment-providers.wallet.auto_charge_on_renewal' => true]);
         $this->user->creditWallet(100.00, 'test', 'Initial balance');
 
         // Manually trigger renewal (simulate time passing)
@@ -176,7 +176,7 @@ class WalletTest extends TestCase
         $this->assertEquals(
             50.00,
             $walletBalance,
-            'Wallet balance should be 50 (100 - 50). Transactions: '.
+            'Wallet balance should be 50 (100 - 50). Transactions: ' .
                 $transactions->pluck('description', 'amount')->toJson()
         );
 
@@ -238,7 +238,7 @@ class WalletTest extends TestCase
 
         $request = Request::create('/api/shop/wallet/setup-payment-intent');
         // Return fresh user with wallet balance
-        $request->setUserResolver(fn () => $this->user->fresh());
+        $request->setUserResolver(fn() => $this->user->fresh());
 
         $result = $processor->setupPaymentIntent($request, $payable);
 
@@ -263,7 +263,7 @@ class WalletTest extends TestCase
         $payable = Payable::fromOrder($order);
 
         $request = Request::create('/api/shop/wallet/confirm-payment');
-        $request->setUserResolver(fn () => $this->user);
+        $request->setUserResolver(fn() => $this->user);
 
         $result = $processor->confirmPayment($request, $payable);
 
@@ -287,7 +287,7 @@ class WalletTest extends TestCase
         ]);
 
         $request = Request::create('/api/shop/wallet/confirm-payment');
-        $request->setUserResolver(fn () => $this->user);
+        $request->setUserResolver(fn() => $this->user);
 
         $this->expectException(PaymentException::class);
         $this->expectExceptionMessage('Insufficient wallet balance');
@@ -352,7 +352,7 @@ class WalletTest extends TestCase
     #[Test]
     public function wallet_auto_charge_can_be_disabled_via_config()
     {
-        config(['coderstm.wallet.auto_charge_on_renewal' => false]);
+        config(['coderstm.payment-providers.wallet.auto_charge_on_renewal' => false]);
 
         // Create plan with grace period enabled
         $plan = Plan::factory()->withGracePeriod(7)->create(['price' => 50.00]);

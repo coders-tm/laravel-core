@@ -33,7 +33,7 @@ class SubscriptionRenewalPaymentFailureTest extends BaseTestCase
     public function test_renewal_expires_subscription_on_wallet_charge_failure_when_no_grace_period()
     {
         // Mock configuration to enable auto charge and no grace period
-        Config::set('coderstm.wallet.auto_charge_on_renewal', true);
+        Config::set('coderstm.payment-providers.wallet.auto_charge_on_renewal', true);
         Config::set('coderstm.subscription.grace_period_days', 0);
 
         // Arrange: Create a user with 0 wallet balance (will fail charge)
@@ -89,7 +89,7 @@ class SubscriptionRenewalPaymentFailureTest extends BaseTestCase
     public function test_renewal_enters_grace_period_on_wallet_charge_failure_when_grace_period_exists()
     {
         // Mock configuration to enable auto charge
-        Config::set('coderstm.wallet.auto_charge_on_renewal', true);
+        Config::set('coderstm.payment-providers.wallet.auto_charge_on_renewal', true);
 
         // Arrange: Create a user with 0 wallet balance (will fail charge)
         $user = User::factory()->create();

@@ -183,24 +183,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Wallet Configuration
-    |--------------------------------------------------------------------------
-    |
-    | This section contains configuration options for the wallet system,
-    | including automatic charging for subscription renewals.
-    |
-    */
-
-    'wallet' => [
-        // Enable wallet functionality
-        'enabled' => (bool) env('WALLET_ENABLED', true),
-
-        // Automatically charge from wallet during subscription renewal if balance is available
-        'auto_charge_on_renewal' => (bool) env('WALLET_AUTO_CHARGE_ON_RENEWAL', true),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Payment Providers Configuration
     |--------------------------------------------------------------------------
     |
@@ -346,6 +328,8 @@ return [
             'label' => 'Account Wallet',
             'provider' => 'wallet',
             'enabled' => (bool) env('WALLET_ENABLED', true),
+            // Automatically charge from wallet during subscription renewal if balance is available
+            'auto_charge_on_renewal' => (bool) env('WALLET_AUTO_CHARGE_ON_RENEWAL', true),
             'order' => 11,
         ],
 
