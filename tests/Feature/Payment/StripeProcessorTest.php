@@ -217,7 +217,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create a payment mapper to test metadata extraction and formatting
-        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray), PaymentProvider::STRIPE);
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('card', $metadata['payment_method_type']);
@@ -273,7 +273,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create payment mapper to test metadata extraction
-        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray), PaymentProvider::STRIPE);
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('us_bank_account', $metadata['payment_method_type']);
@@ -338,7 +338,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create payment mapper to test metadata extraction
-        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray), PaymentProvider::STRIPE);
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('sepa_debit', $metadata['payment_method_type']);
