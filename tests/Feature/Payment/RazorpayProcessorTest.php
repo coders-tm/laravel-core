@@ -13,10 +13,12 @@ use PHPUnit\Framework\Attributes\Test;
 use Razorpay\Api\Api;
 use Razorpay\Api\Errors\BadRequestError;
 use Razorpay\Api\Errors\Error;
+use Tests\Concerns\ConfiguresPaymentProviders;
 use Tests\Feature\FeatureTestCase;
 
 class RazorpayProcessorTest extends FeatureTestCase
 {
+    use ConfiguresPaymentProviders;
     use WithFaker;
 
     protected $paymentMethod;
@@ -30,25 +32,12 @@ class RazorpayProcessorTest extends FeatureTestCase
             $this->markTestSkipped('Razorpay credentials not configured. Set RAZORPAY_API_KEY and RAZORPAY_API_SECRET in phpunit.xml');
         }
 
-        // Get Razorpay payment method from seeder (don't filter by enabled status)
-        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::RAZORPAY);
-
-        if (! $paymentMethod) {
-            $this->markTestSkipped('Razorpay payment method not found in seeder');
-        }
-
-        // Enable the payment method for testing
-        $paymentMethod->update([
-            'active' => true,
-            'test_mode' => true,
-            'credentials' => collect([
-                ['key' => 'API_KEY', 'value' => env('RAZORPAY_API_KEY'), 'publish' => true],
-                ['key' => 'API_SECRET', 'value' => env('RAZORPAY_API_SECRET'), 'publish' => false],
-            ]),
+        $this->configureProvider(PaymentProvider::RAZORPAY, [
+            'key_id' => env('RAZORPAY_API_KEY'),
+            'key_secret' => env('RAZORPAY_API_SECRET'),
         ]);
-        PaymentProvider::updateProviderCache(PaymentProvider::RAZORPAY);
 
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = PaymentProvider::razorpay();
     }
 
     /**

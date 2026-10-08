@@ -23,7 +23,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
         public ?string $integrationVia = null,
         public bool $enabled = true,
         public int $order = 99,
-        public mixed $credentials = [],
     ) {}
 
     public static function fromArray(array $data): static
@@ -60,7 +59,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
             integrationVia: $data['integration_via'] ?? null,
             enabled: (bool) ($data['enabled'] ?? true),
             order: (int) ($data['order'] ?? 99),
-            credentials: $data['credentials'] ?? [],
         );
     }
 
@@ -81,7 +79,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
             'integration_via' => $this->integrationVia,
             'enabled' => $this->enabled,
             'order' => $this->order,
-            'credentials' => $this->credentials,
         ];
     }
 
@@ -120,9 +117,7 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
      */
     public function save(array $options = []): bool
     {
-        PaymentProvider::add($this->provider, $this->normalizeAttributes([
-            'credentials' => $this->credentials,
-        ]));
+        PaymentProvider::add($this->provider, $this->normalizeAttributes($this->toArray()));
         PaymentProvider::applyProviderConfig($this->provider);
 
         return true;
@@ -142,19 +137,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
         return $this;
     }
 
-    /**
-     * Get provider credentials as a flat key => value map.
-     */
-    public function getConfigs(): array
-    {
-        return collect($this->credentials)->mapWithKeys(function ($item) {
-            if (is_array($item) && isset($item['key'])) {
-                return [$item['key'] => $item['value'] ?? null];
-            }
-
-            return [];
-        })->all();
-    }
 
     protected function normalizeAttributes(array $attributes): array
     {

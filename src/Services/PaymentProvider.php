@@ -68,10 +68,6 @@ class PaymentProvider
             'enabled' => true,
         ], $existing, $config);
 
-        if (isset($merged['credentials'])) {
-            $merged['credentials'] = static::normalizeCredentials($merged['credentials']);
-        }
-
         config([static::configKey().".{$provider}" => $merged]);
     }
 
@@ -99,31 +95,6 @@ class PaymentProvider
         return static::findProvider($provider);
     }
 
-    /**
-     * Normalize a credentials payload to a flat key => value map.
-     */
-    protected static function normalizeCredentials(mixed $credentials): array
-    {
-        if ($credentials instanceof Collection) {
-            $credentials = $credentials->all();
-        }
-
-        if (! is_array($credentials)) {
-            return [];
-        }
-
-        if (array_is_list($credentials)) {
-            return collect($credentials)->mapWithKeys(function ($item) {
-                if (is_array($item) && isset($item['key'])) {
-                    return [$item['key'] => $item['value'] ?? null];
-                }
-
-                return [];
-            })->all();
-        }
-
-        return $credentials;
-    }
 
     /**
      * Remove a payment provider configuration.
@@ -274,10 +245,7 @@ class PaymentProvider
             return;
         }
 
-        $credentials = static::normalizeCredentials($data['credentials'] ?? []);
-        $get = fn (string $key, $default = null) => $credentials[$key]
-            ?? $credentials[strtoupper($key)]
-            ?? ($data[$key] ?? $default);
+        $get = fn (string $key, $default = null) => $data[$key] ?? $default;
 
         $enabled = $data['enabled'] ?? true;
         $testMode = (bool) ($data['test_mode'] ?? true);
