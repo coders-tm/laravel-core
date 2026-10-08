@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class RazorpayPayment extends AbstractPayment
@@ -35,10 +36,8 @@ class RazorpayPayment extends AbstractPayment
             default => Payment::STATUS_PROCESSING,
         };
 
-        $this->note = "Razorpay Payment: {$this->transactionId} (Status: {$this->status})";
-
         if (isset($response->error_description)) {
-            $this->note .= " - {$response->error_description}";
+            $this->note .= "{$response->error_description}";
         }
 
         $this->processedAt = isset($response->created_at)
@@ -92,51 +91,8 @@ class RazorpayPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $method = $metadata['payment_method_type'] ?? null;
-
-        // Card payment
-        if ($method === 'card' && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            $display = "{$metadata['card_brand']} •••• {$metadata['last_four']}";
-            if (isset($metadata['issuer'])) {
-                $display .= " ({$metadata['issuer']})";
-            }
-            if (! empty($metadata['emi_duration'])) {
-                $display .= " - EMI ({$metadata['emi_duration']} months)";
-            }
-
-            return $display;
-        }
-
-        // UPI payment
-        if ($method === 'upi' && isset($metadata['upi_id'])) {
-            return "UPI ({$metadata['upi_id']})";
-        }
-
-        // Wallet payment
-        if ($method === 'wallet' && isset($metadata['wallet_type'])) {
-            return ucfirst($metadata['wallet_type']).' Wallet';
-        }
-
-        // Netbanking
-        if ($method === 'netbanking' && isset($metadata['bank_name'])) {
-            return "Net Banking ({$metadata['bank_name']})";
-        }
-
-        // Unknown payment type
-        if ($method) {
-            return ucfirst(str_replace('_', ' ', $method));
-        }
-
-        return 'Razorpay';
     }
 }

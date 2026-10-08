@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 use Illuminate\Support\Str;
 
@@ -84,49 +85,8 @@ class ManualPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $paymentType = $metadata['payment_method_type'] ?? 'manual';
-
-        // Check payment
-        if (isset($metadata['check_number'])) {
-            $display = "Check #{$metadata['check_number']}";
-            if (isset($metadata['bank_name'])) {
-                $display .= " ({$metadata['bank_name']})";
-            }
-
-            return $display;
-        }
-
-        // Bank transfer
-        if (isset($metadata['bank_reference'])) {
-            $display = 'Bank Transfer';
-            if (isset($metadata['bank_name'])) {
-                $display .= " ({$metadata['bank_name']})";
-            }
-            $display .= " - Ref: {$metadata['bank_reference']}";
-
-            return $display;
-        }
-
-        // Cash payment
-        if ($paymentType === 'cash') {
-            return 'Cash Payment';
-        }
-
-        // Payment with reference number
-        if (isset($metadata['reference_number'])) {
-            return ucwords(str_replace('_', ' ', $paymentType))." - Ref: {$metadata['reference_number']}";
-        }
-
-        return ucwords(str_replace('_', ' ', $paymentType));
     }
 }

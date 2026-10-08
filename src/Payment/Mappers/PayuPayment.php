@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class PayuPayment extends AbstractPayment
@@ -32,7 +33,6 @@ class PayuPayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "PayU Mihpayid: {$this->transactionId} (Status: {$rawStatus})";
 
         $addedOn = $response['addedon'] ?? null;
         $this->processedAt = $addedOn ? new DateTime($addedOn) : new DateTime;
@@ -89,35 +89,8 @@ class PayuPayment extends AbstractPayment
         ];
 
         // Build human-readable display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $mode = strtoupper($metadata['mode'] ?? '');
-        $bank = $metadata['bankcode'] ?? '';
-
-        $display = match ($mode) {
-            'CC' => 'Credit Card',
-            'DC' => 'Debit Card',
-            'NB' => 'Net Banking'.($bank ? " ($bank)" : ''),
-            'UPI' => 'UPI',
-            'CASH' => 'Cash',
-            'EMI' => 'EMI',
-            default => 'PayU',
-        };
-
-        if ($metadata['type'] === 'upi' && ! empty($metadata['vpa'])) {
-            $display .= " ({$metadata['vpa']})";
-        } elseif (! empty($metadata['cardnum']) && $metadata['type'] === 'card') {
-            $display .= " (•••• {$metadata['cardnum']})";
-        }
-
-        return $display;
     }
 }

@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 use Stripe\Charge;
 use Stripe\PaymentIntent;
@@ -36,14 +37,8 @@ class StripePayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "Stripe Payment Intent: {$this->transactionId} (Status: {$this->status})";
-
         if (isset($response->last_payment_error)) {
-            $this->note .= " - Error: {$response->last_payment_error->message}";
-        }
-
-        if (isset($response->next_action->type)) {
-            $this->note .= " - Next action: {$response->next_action->type}";
+            $this->note = "{$response->last_payment_error->message}";
         }
 
         // Set processed time
@@ -175,58 +170,8 @@ class StripePayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        // Card payment with wallet
-        if (isset($metadata['wallet_type'], $metadata['card_brand'], $metadata['last_four'])) {
-            $walletName = ucwords(str_replace('_', ' ', $metadata['wallet_type']));
-
-            return "{$walletName} ({$metadata['card_brand']} •••• {$metadata['last_four']})";
-        }
-
-        // Card payment
-        if (isset($metadata['card_brand'], $metadata['last_four'])) {
-            return "{$metadata['card_brand']} •••• {$metadata['last_four']}";
-        }
-
-        // Bank account
-        if (isset($metadata['bank_name'], $metadata['last_four'])) {
-            return "{$metadata['bank_name']} •••• {$metadata['last_four']}";
-        }
-
-        // SEPA
-        if (isset($metadata['payment_method_type']) && $metadata['payment_method_type'] === 'sepa_debit' && isset($metadata['last_four'])) {
-            return "SEPA Direct Debit •••• {$metadata['last_four']}";
-        }
-
-        // Klarna
-        if (isset($metadata['payment_method_type']) && $metadata['payment_method_type'] === 'klarna') {
-            return 'Klarna';
-        }
-
-        // Afterpay
-        if (isset($metadata['payment_method_type']) && $metadata['payment_method_type'] === 'afterpay_clearpay') {
-            return 'Afterpay / Clearpay';
-        }
-
-        // Alipay
-        if (isset($metadata['payment_method_type']) && $metadata['payment_method_type'] === 'alipay') {
-            return 'Alipay';
-        }
-
-        // Unknown payment type
-        if (! empty($metadata['payment_method_type'])) {
-            return ucfirst(str_replace('_', ' ', $metadata['payment_method_type']));
-        }
-
-        return 'Stripe';
     }
 }

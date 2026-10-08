@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class PayPalPayment extends AbstractPayment
@@ -53,8 +54,6 @@ class PayPalPayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "PayPal Order: {$response->id} (Status: {$this->status})";
-
         $this->processedAt = isset($response->create_time)
             ? new DateTime($response->create_time)
             : new DateTime;
@@ -85,7 +84,7 @@ class PayPalPayment extends AbstractPayment
 
             if (isset($payer->name)) {
                 $normalized['payer_name'] = trim(
-                    ($payer->name->given_name ?? '').' '.($payer->name->surname ?? '')
+                    ($payer->name->given_name ?? '') . ' ' . ($payer->name->surname ?? '')
                 );
             }
         }
@@ -121,31 +120,8 @@ class PayPalPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        // Card via PayPal
-        if (isset($metadata['payment_method_type']) && $metadata['payment_method_type'] === 'card' && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            return "{$metadata['card_brand']} •••• {$metadata['last_four']} (via PayPal)";
-        }
-
-        // Venmo
-        if (isset($metadata['wallet_type']) && $metadata['wallet_type'] === 'venmo') {
-            return 'Venmo'.(isset($metadata['venmo_username']) ? " (@{$metadata['venmo_username']})" : '');
-        }
-
-        // PayPal account
-        if (isset($metadata['payer_email'])) {
-            return "PayPal ({$metadata['payer_email']})";
-        }
-
-        return 'PayPal';
     }
 }

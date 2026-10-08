@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class KlarnaPayment extends AbstractPayment
@@ -41,14 +42,12 @@ class KlarnaPayment extends AbstractPayment
                 'error' => Payment::STATUS_FAILED,
                 default => Payment::STATUS_PENDING,
             };
-            $this->note = "Klarna Session: {$this->transactionId}";
         } else {
             // Order status - check fraud_status
             $fraudStatus = $response['fraud_status'] ?? 'AUTHORIZED';
             $this->status = $fraudStatus === 'REJECTED'
                 ? Payment::STATUS_FAILED
                 : Payment::STATUS_PROCESSING;
-            $this->note = "Klarna Order: {$this->transactionId} - Fraud Status: {$fraudStatus}";
         }
 
         $this->processedAt = new DateTime;
@@ -86,30 +85,8 @@ class KlarnaPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $category = $metadata['klarna_category'] ?? null;
-
-        if ($category) {
-            $displayNames = [
-                'pay_later' => 'Klarna Pay Later',
-                'pay_over_time' => 'Klarna Financing',
-                'pay_now' => 'Klarna Pay Now',
-                'direct_bank_transfer' => 'Klarna Bank Transfer',
-                'direct_debit' => 'Klarna Direct Debit',
-            ];
-
-            return $displayNames[$category] ?? 'Klarna - '.ucwords(str_replace('_', ' ', $category));
-        }
-
-        return 'Klarna';
     }
 }

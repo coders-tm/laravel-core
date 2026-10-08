@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class XenditPayment extends AbstractPayment
@@ -40,14 +41,8 @@ class XenditPayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "Xendit Payment: {$this->transactionId} (Status: {$this->status})";
-
         if (isset($response['failure_code'])) {
-            $this->note .= " - Failure: {$response['failure_code']}";
-        }
-
-        if (isset($response['external_id'])) {
-            $this->note .= " - External ID: {$response['external_id']}";
+            $this->note = "{$response['failure_code']}";
         }
 
         $this->processedAt = new DateTime;
@@ -118,59 +113,9 @@ class XenditPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $type = $metadata['payment_method_type'] ?? null;
-
-        // Credit/Debit Card
-        if ($type === 'card' && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            return "{$metadata['card_brand']} •••• {$metadata['last_four']}";
-        }
-
-        // E-Wallet
-        if ($type === 'wallet' && isset($metadata['wallet_type'])) {
-            return static::formatEwalletName($metadata['wallet_type']);
-        }
-
-        // Virtual Account
-        if ($type === 'virtual_account' && isset($metadata['bank_name'])) {
-            return "Virtual Account ({$metadata['bank_name']})";
-        }
-
-        // Retail Outlet
-        if ($type === 'retail_outlet' && isset($metadata['retail_outlet'])) {
-            return $metadata['retail_outlet'];
-        }
-
-        // QR Code
-        if ($type === 'qr_code') {
-            return 'QR Code';
-        }
-
-        // Direct Debit
-        if ($type === 'direct_debit') {
-            return 'Direct Debit';
-        }
-
-        // Paylater
-        if ($type === 'paylater') {
-            return 'Paylater';
-        }
-
-        // Unknown payment type
-        if ($type) {
-            return ucfirst(str_replace('_', ' ', $type));
-        }
-
-        return 'Xendit';
     }
 
     /**
@@ -187,25 +132,6 @@ class XenditPayment extends AbstractPayment
         ];
 
         return $mapping[$channelCode] ?? null;
-    }
-
-    /**
-     * Format e-wallet name for display
-     */
-    private static function formatEwalletName(string $ewallet): string
-    {
-        $names = [
-            'ID_OVO' => 'OVO',
-            'ID_DANA' => 'DANA',
-            'ID_LINKAJA' => 'LinkAja',
-            'PH_GCASH' => 'GCash',
-            'PH_PAYMAYA' => 'PayMaya',
-            'OVO' => 'OVO',
-            'DANA' => 'DANA',
-            'LINKAJA' => 'LinkAja',
-        ];
-
-        return $names[$ewallet] ?? ucfirst(strtolower($ewallet));
     }
 
     /**

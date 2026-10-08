@@ -6,6 +6,7 @@ use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentInterface;
 use Coderstm\Database\Factories\PaymentFactory;
 use Coderstm\Events\Shop\OrderRefunded;
+use Coderstm\Payment\PaymentMethodDisplay;
 use Coderstm\Traits\Core;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -264,7 +265,11 @@ class Payment extends Model
     protected function gatewayPaymentMethod(): Attribute
     {
         return Attribute::make(get: function () {
-            return $this->metadata['payment_method'] ?? $this->paymentMethod?->name ?? 'Unknown';
+            return PaymentMethodDisplay::format(
+                $this->paymentMethod?->provider,
+                $this->metadata ?? [],
+                $this->paymentMethod?->name,
+            );
         });
     }
 

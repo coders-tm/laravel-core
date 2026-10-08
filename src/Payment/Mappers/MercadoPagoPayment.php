@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class MercadoPagoPayment extends AbstractPayment
@@ -41,14 +42,12 @@ class MercadoPagoPayment extends AbstractPayment
                 default => Payment::STATUS_FAILED,
             };
 
-            $this->note = "MercadoPago Payment: {$this->transactionId} (Status: {$response['status']})";
             if (isset($response['status_detail'])) {
-                $this->note .= " - {$response['status_detail']}";
+                $this->note = "{$response['status_detail']}";
             }
         } else {
             // Preference response
             $this->status = Payment::STATUS_PROCESSING;
-            $this->note = "MercadoPago Preference: {$this->transactionId}";
         }
 
         $this->processedAt = new DateTime;
@@ -91,72 +90,8 @@ class MercadoPagoPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $paymentType = $metadata['payment_method_type'] ?? null;
-
-        // Credit/Debit Card
-        if (in_array($paymentType, ['credit_card', 'debit_card']) && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            $display = ucfirst($metadata['card_brand'])." •••• {$metadata['last_four']}";
-
-            if (isset($metadata['installments']) && $metadata['installments'] > 1) {
-                $display .= " ({$metadata['installments']}x installments)";
-            }
-
-            return $display;
-        }
-
-        // Ticket/Boleto (Cash payment voucher)
-        if ($paymentType === 'ticket') {
-            return $this->getTicketMethodName($metadata['ticket_method'] ?? null);
-        }
-
-        // ATM
-        if ($paymentType === 'atm') {
-            return 'ATM';
-        }
-
-        // Bank transfer
-        if ($paymentType === 'bank_transfer') {
-            return 'Bank Transfer';
-        }
-
-        // Digital wallet
-        if ($paymentType === 'digital_wallet' && isset($metadata['payment_method_id'])) {
-            return ucfirst($metadata['payment_method_id']);
-        }
-
-        // Unknown payment type
-        if ($paymentType) {
-            return ucfirst(str_replace('_', ' ', $paymentType));
-        }
-
-        return 'Mercado Pago';
-    }
-
-    /**
-     * Get ticket method display name
-     */
-    private function getTicketMethodName(?string $methodId): string
-    {
-        $methods = [
-            'oxxo' => 'OXXO',
-            'paycash' => 'PayCash',
-            'bolbradesco' => 'Boleto Bradesco',
-            'pec' => 'PEC',
-            'redlink' => 'RedLink',
-            'pagofacil' => 'Pago Fácil',
-            'rapipago' => 'Rapipago',
-        ];
-
-        return $methods[$methodId] ?? 'Cash Voucher';
     }
 }

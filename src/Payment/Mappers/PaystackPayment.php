@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class PaystackPayment extends AbstractPayment
@@ -41,9 +42,8 @@ class PaystackPayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "Paystack Transaction: {$this->transactionId} (Status: {$this->status})";
         if (isset($response['gateway_response'])) {
-            $this->note .= " - {$response['gateway_response']}";
+            $this->note = "{$response['gateway_response']}";
         }
 
         $this->processedAt = new DateTime;
@@ -90,62 +90,8 @@ class PaystackPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $channel = $metadata['payment_method_type'] ?? null;
-
-        // Card payment
-        if ($channel === 'card' && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            $display = "{$metadata['card_brand']} •••• {$metadata['last_four']}";
-            if (isset($metadata['bank_name'])) {
-                $display .= " ({$metadata['bank_name']})";
-            }
-
-            return $display;
-        }
-
-        // Mobile money
-        if ($channel === 'mobile_money') {
-            if (isset($metadata['mobile_number'])) {
-                return "Mobile Money ({$metadata['mobile_number']})";
-            }
-
-            return 'Mobile Money';
-        }
-
-        // USSD
-        if ($channel === 'ussd') {
-            return 'USSD'.(isset($metadata['bank_name']) ? " ({$metadata['bank_name']})" : '');
-        }
-
-        // Bank transfer
-        if ($channel === 'bank_transfer') {
-            return 'Bank Transfer'.(isset($metadata['bank_name']) ? " ({$metadata['bank_name']})" : '');
-        }
-
-        // Bank (direct debit)
-        if ($channel === 'bank') {
-            return 'Bank'.(isset($metadata['bank_name']) ? " ({$metadata['bank_name']})" : '');
-        }
-
-        // QR code
-        if ($channel === 'qr') {
-            return 'QR Code';
-        }
-
-        // Unknown channel
-        if ($channel) {
-            return ucfirst(str_replace('_', ' ', $channel));
-        }
-
-        return 'Paystack';
     }
 }

@@ -4,6 +4,7 @@ namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
 use Coderstm\Models\PaymentMethod;
+use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
 class FlutterwavePayment extends AbstractPayment
@@ -38,10 +39,8 @@ class FlutterwavePayment extends AbstractPayment
             default => Payment::STATUS_FAILED,
         };
 
-        $this->note = "Flutterwave Transaction: {$this->transactionId} (Status: {$this->status})";
-
         if (isset($response['processor_response'])) {
-            $this->note .= " - {$response['processor_response']}";
+            $this->note = "{$response['processor_response']}";
         }
 
         $this->processedAt = isset($response['created_at'])
@@ -95,44 +94,9 @@ class FlutterwavePayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = $this->buildDisplayString($normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
 
         return array_filter($normalized);
-    }
-
-    /**
-     * Build human-readable payment method display string
-     */
-    private function buildDisplayString(array $metadata): string
-    {
-        $paymentType = $metadata['payment_method_type'] ?? null;
-
-        // Card payment
-        if ($paymentType === 'card' && isset($metadata['card_brand']) && isset($metadata['last_four'])) {
-            $display = "{$metadata['card_brand']} •••• {$metadata['last_four']}";
-            if (isset($metadata['issuer'])) {
-                $display .= " ({$metadata['issuer']})";
-            }
-
-            return $display;
-        }
-
-        // Mobile money
-        if (in_array($paymentType, ['mobilemoney', 'mpesa']) && isset($metadata['mobile_number'])) {
-            return ucfirst($paymentType)." ({$metadata['mobile_number']})";
-        }
-
-        // Bank transfer
-        if ($paymentType === 'banktransfer' && isset($metadata['bank_name'])) {
-            return "Bank Transfer ({$metadata['bank_name']})";
-        }
-
-        // Unknown payment type
-        if ($paymentType) {
-            return ucfirst(str_replace('_', ' ', $paymentType));
-        }
-
-        return 'Flutterwave';
     }
 
     /**
