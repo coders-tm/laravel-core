@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 use Stripe\Charge;
@@ -17,10 +16,10 @@ class StripePayment extends AbstractPayment
      * @param  PaymentIntent|Charge|object  $response  Stripe SDK response object
      * @param  PaymentMethod  $paymentMethod  Payment method (required)
      */
-    public function __construct($response, PaymentMethod $paymentMethod)
+    public function __construct($response, ?string $provider = null)
     {
         // Set payment method
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         // Extract basic info
         $this->transactionId = $response->id;
@@ -170,7 +169,7 @@ class StripePayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

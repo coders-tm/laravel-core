@@ -3,26 +3,25 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Contracts\PaymentInterface;
-use Coderstm\Models\PaymentMethod;
 use DateTime;
 
 abstract class AbstractPayment implements PaymentInterface
 {
-    protected PaymentMethod $paymentMethod;
+    protected mixed $paymentMethod = null;
 
-    protected string $transactionId;
+    protected string $transactionId = '';
 
-    protected float $amount; // Always stored in base currency
+    protected float $amount = 0; // Always stored in base currency
 
-    protected string $currency; // Order/checkout currency
+    protected string $currency = 'USD'; // Order/checkout currency
 
-    protected string $status;
+    protected string $status = 'pending';
 
-    protected ?string $note;
+    protected ?string $note = null;
 
-    protected ?DateTime $processedAt;
+    protected ?DateTime $processedAt = null;
 
-    protected array $metadata;
+    protected array $metadata = [];
 
     /**
      * Extract metadata from payment gateway response and build payment method display string
@@ -33,14 +32,14 @@ abstract class AbstractPayment implements PaymentInterface
      */
     abstract protected function extractMetadata($response): array;
 
-    public function getPaymentMethod(): PaymentMethod
+    public function getPaymentMethod(): mixed
     {
         return $this->paymentMethod;
     }
 
-    public function getPaymentMethodId(): int
+    public function getProvider(): string
     {
-        return $this->paymentMethod->id;
+        return (string) $this->paymentMethod;
     }
 
     public function getTransactionId(): string
@@ -93,7 +92,7 @@ abstract class AbstractPayment implements PaymentInterface
     public function toArray(): array
     {
         return [
-            'payment_method_id' => $this->getPaymentMethodId(),
+            'provider' => $this->getProvider(),
             'transaction_id' => $this->getTransactionId(),
             'amount' => $this->getAmount(),
             'currency' => $this->getCurrency(),

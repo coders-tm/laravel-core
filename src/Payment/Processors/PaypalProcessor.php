@@ -5,11 +5,11 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\PayPalPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 
 class PaypalProcessor extends AbstractPaymentProcessor implements PaymentProcessorInterface
@@ -44,7 +44,7 @@ class PaypalProcessor extends AbstractPaymentProcessor implements PaymentProcess
 
     public function getProvider(): string
     {
-        return PaymentMethod::PAYPAL;
+        return PaymentProvider::PAYPAL;
     }
 
     public function supportedCurrencies(): array
@@ -175,7 +175,7 @@ class PaypalProcessor extends AbstractPaymentProcessor implements PaymentProcess
                 );
             }
 
-            $paymentData = new PayPalPayment($capture, $this->paymentMethod);
+            $paymentData = new PayPalPayment($capture, $this->getProvider());
 
             return PaymentResult::success(
                 paymentData: $paymentData,

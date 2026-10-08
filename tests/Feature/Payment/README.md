@@ -275,12 +275,12 @@ vendor/bin/phpunit tests/Feature/Payment/FlutterwaveProcessorTest.php --filter=i
 
 ### 1. Payment Method Setup
 
-Tests create payment methods using the `PaymentMethod::create()` method with full credentials:
+Tests create payment methods using the `PaymentProvider::create()` method with full credentials:
 
 ```php
-$paymentMethod = PaymentMethod::create([
+$paymentMethod = PaymentProvider::create([
     'name' => 'Flutterwave',
-    'provider' => PaymentMethod::FLUTTERWAVE,
+    'provider' => PaymentProvider::FLUTTERWAVE,
     'active' => true,
     'test_mode' => true,
     'credentials' => collect([
@@ -291,7 +291,7 @@ $paymentMethod = PaymentMethod::create([
 ]);
 
 // Update cache to apply configuration
-PaymentMethod::updateProviderCache(PaymentMethod::FLUTTERWAVE);
+PaymentProvider::updateProviderCache(PaymentProvider::FLUTTERWAVE);
 ```
 
 ### 2. Using Factory States
@@ -300,25 +300,25 @@ For simpler tests, use factory states:
 
 ```php
 // Flutterwave
-$paymentMethod = PaymentMethod::factory()
+$paymentMethod = PaymentProvider::factory()
     ->flutterwave()
     ->active()
     ->create();
 
 // GoCardless
-$paymentMethod = PaymentMethod::factory()
+$paymentMethod = PaymentProvider::factory()
     ->gocardless()
     ->active()
     ->create();
 
 // Razorpay
-$paymentMethod = PaymentMethod::factory()
+$paymentMethod = PaymentProvider::factory()
     ->razorpay()
     ->active()
     ->create();
 
 // PayPal
-$paymentMethod = PaymentMethod::factory()
+$paymentMethod = PaymentProvider::factory()
     ->paypal()
     ->active()
     ->create();
@@ -362,9 +362,9 @@ $shopController->setupPaymentIntent($request, 'flutterwave');
 
 ### Provider Discovery
 
-- ✅ `PaymentMethod::has('flutterwave')` returns true when active
-- ✅ `PaymentMethod::findProvider('flutterwave')` finds the method
-- ✅ `PaymentMethod::flutterwave()` static method works
+- ✅ `PaymentProvider::has('flutterwave')` returns true when active
+- ✅ `PaymentProvider::findProvider('flutterwave')` finds the method
+- ✅ `PaymentProvider::flutterwave()` static method works
 - ✅ Processor factory supports Flutterwave
 
 ### Payment Operations
@@ -405,9 +405,9 @@ The Flutterwave processor uses the official Flutterwave PHP SDK v3. Tests verify
 
 Tests rely on the `PaymentMethod` model's automatic cache management:
 
-- `PaymentMethod::updateProviderCache($provider)` - Updates specific provider
-- `PaymentMethod::syncConfig()` - Syncs all providers
-- `PaymentMethod::applyProviderConfig($provider)` - Applies cached config
+- `PaymentProvider::updateProviderCache($provider)` - Updates specific provider
+- `PaymentProvider::syncConfig()` - Syncs all providers
+- `PaymentProvider::applyProviderConfig($provider)` - Applies cached config
 
 The model's `saved` and `deleted` observers automatically update the cache.
 
@@ -432,7 +432,7 @@ $this->assertEquals($expected, config('flutterwave.public_key'));
 $this->assertTrue(config('flutterwave.enabled'));
 
 // Payment Method
-$this->assertNotNull(PaymentMethod::flutterwave());
+$this->assertNotNull(PaymentProvider::flutterwave());
 $this->assertTrue($paymentMethod->payable());
 $this->assertIsArray($paymentMethod->methods);
 
@@ -470,29 +470,29 @@ All payment processors have factory states for quick test setup:
 **Flutterwave:**
 
 ```php
-$paymentMethod = PaymentMethod::factory()->flutterwave()->create();
+$paymentMethod = PaymentProvider::factory()->flutterwave()->create();
 ```
 
 **GoCardless:**
 
 ```php
-$paymentMethod = PaymentMethod::factory()->gocardless()->create();
+$paymentMethod = PaymentProvider::factory()->gocardless()->create();
 ```
 
 **Razorpay:**
 
 ```php
-$paymentMethod = PaymentMethod::factory()->razorpay()->create();
+$paymentMethod = PaymentProvider::factory()->razorpay()->create();
 ```
 
 **PayPal:**
 
 ```php
-$paymentMethod = PaymentMethod::factory()->paypal()->create();
+$paymentMethod = PaymentProvider::factory()->paypal()->create();
 ```
 
 **Klarna:**
 
 ```php
-$paymentMethod = PaymentMethod::factory()->klarna()->create();
+$paymentMethod = PaymentProvider::factory()->klarna()->create();
 ```

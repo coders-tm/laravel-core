@@ -3,10 +3,10 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Checkout;
 use Coderstm\Payment\Mappers\RazorpayPayment;
 use Coderstm\Payment\Payable;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,7 +19,7 @@ class RazorpayProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -31,7 +31,7 @@ class RazorpayProcessorTest extends FeatureTestCase
         }
 
         // Get Razorpay payment method from seeder (don't filter by enabled status)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::RAZORPAY);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::RAZORPAY);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('Razorpay payment method not found in seeder');
@@ -46,7 +46,7 @@ class RazorpayProcessorTest extends FeatureTestCase
                 ['key' => 'API_SECRET', 'value' => env('RAZORPAY_API_SECRET'), 'publish' => false],
             ]),
         ]);
-        PaymentMethod::updateProviderCache(PaymentMethod::RAZORPAY);
+        PaymentProvider::updateProviderCache(PaymentProvider::RAZORPAY);
 
         $this->paymentMethod = $paymentMethod;
     }
@@ -89,8 +89,7 @@ class RazorpayProcessorTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
         $paymentMapper = new RazorpayPayment(
-            $payment,
-            $this->paymentMethod
+            $payment
         );
 
         $metadata = $paymentMapper->getMetadata();
@@ -119,8 +118,7 @@ class RazorpayProcessorTest extends FeatureTestCase
             'grand_total' => 50.00,
         ]);
         $paymentMapper = new RazorpayPayment(
-            $payment,
-            $this->paymentMethod
+            $payment
         );
 
         $metadata = $paymentMapper->getMetadata();
@@ -147,8 +145,7 @@ class RazorpayProcessorTest extends FeatureTestCase
             'grand_total' => 25.00,
         ]);
         $paymentMapper = new RazorpayPayment(
-            $payment,
-            $this->paymentMethod
+            $payment
         );
 
         $metadata = $paymentMapper->getMetadata();
@@ -175,8 +172,7 @@ class RazorpayProcessorTest extends FeatureTestCase
             'grand_total' => 150.00,
         ]);
         $paymentMapper = new RazorpayPayment(
-            $payment,
-            $this->paymentMethod
+            $payment
         );
 
         $metadata = $paymentMapper->getMetadata();
@@ -356,8 +352,7 @@ class RazorpayProcessorTest extends FeatureTestCase
         ]);
 
         $paymentMapper = new RazorpayPayment(
-            $payment,
-            $this->paymentMethod
+            $payment
         );
 
         // Assert mapper uses Gateway values for main properties

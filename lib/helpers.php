@@ -1,7 +1,6 @@
 <?php
 
 use Coderstm\Cashier\Cashier;
-use Coderstm\Models\AppSetting;
 use Coderstm\Models\Blog;
 use Coderstm\Models\Tax;
 use Coderstm\Services\AdminNotification;
@@ -236,32 +235,23 @@ if (! function_exists('settings')) {
      *
      * @param  string|array|null  $key
      * @param  mixed  $default
-     * @return mixed|AppSetting
+     * @return mixed
      */
     function settings($key = null, $default = null)
     {
+        $settings = app('settings');
+
         if (is_null($key)) {
-            return AppSetting::getSettings();
+            return $settings->all();
         }
 
         if (is_array($key)) {
-            foreach ($key as $k => $value) {
-                $segments = explode('.', $k);
-                $settingKey = array_shift($segments);
-
-                if (empty($segments)) {
-                    AppSetting::updateValue($settingKey, $value);
-                } else {
-                    $options = AppSetting::findByKey($settingKey); // Already returns array
-                    array_set($options, implode('.', $segments), $value);
-                    AppSetting::updateValue($settingKey, $options);
-                }
-            }
+            $settings->set($key);
 
             return true;
         }
 
-        return AppSetting::get($key, $default);
+        return $settings->get($key, $default);
     }
 }
 

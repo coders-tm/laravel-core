@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 use Illuminate\Support\Str;
@@ -16,10 +15,10 @@ class ManualPayment extends AbstractPayment
      * @param  array  $response  Manual payment data including reference_number, payment_type, etc.
      * @param  PaymentMethod  $paymentMethod  Payment method (required)
      */
-    public function __construct(array $response, PaymentMethod $paymentMethod)
+    public function __construct(array $response, ?string $provider = null)
     {
         // Set payment method
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         $this->transactionId = $response['transaction_id'] ?? $response['reference_number'] ?? 'MANUAL_'.Str::upper(Str::random(10));
 
@@ -39,7 +38,7 @@ class ManualPayment extends AbstractPayment
      */
     public static function withReference(
         string $referenceNumber,
-        ?PaymentMethod $paymentMethod = null,
+        ?string $provider = null,
         ?string $note = null,
         array $additionalData = []
     ): self {
@@ -48,7 +47,7 @@ class ManualPayment extends AbstractPayment
             'note' => $note,
         ]);
 
-        return new self($paymentData, $paymentMethod);
+        return new self($paymentData, $provider);
     }
 
     /**
@@ -85,7 +84,7 @@ class ManualPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

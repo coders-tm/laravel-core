@@ -5,7 +5,6 @@ namespace Tests\Feature\Payment;
 use Coderstm\Coderstm;
 use Coderstm\Facades\Currency;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Payment\Mappers\FlutterwavePayment;
@@ -15,6 +14,7 @@ use Coderstm\Payment\Mappers\MercadoPagoPayment;
 use Coderstm\Payment\Mappers\PaystackPayment;
 use Coderstm\Payment\Mappers\XenditPayment;
 use Coderstm\Payment\Payable;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
@@ -27,7 +27,7 @@ class CurrencyConversionTest extends FeatureTestCase
 {
     use RefreshDatabase, WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected $order;
 
@@ -125,7 +125,7 @@ class CurrencyConversionTest extends FeatureTestCase
         $this->assertEquals('EUR', Currency::code());
 
         // Create Paypal Payment Method
-        $paymentMethod = PaymentMethod::create([
+        $paymentMethod = PaymentProvider::create([
             'name' => 'Paypal',
             'provider' => 'paypal',
             'active' => true,
@@ -135,7 +135,7 @@ class CurrencyConversionTest extends FeatureTestCase
             ],
             'test_mode' => true,
         ]);
-        PaymentMethod::updateProviderCache('paypal');
+        PaymentProvider::updateProviderCache('paypal');
 
         // Update Order with Billing Address
         $this->order->update([
@@ -193,7 +193,7 @@ class CurrencyConversionTest extends FeatureTestCase
 
         // 3. Call confirmPayment
         // Note: The route param is {provider}, which uses 'paypal'
-        $methodId = PaymentMethod::where('provider', 'paypal')->value('id');
+        $methodId = PaymentProvider::PAYPAL;
         $response = $this->postJson(route('payment.confirm', ['provider' => $methodId]), [
             'token' => $this->order->key,
             'paypal_order_id' => $paypalOrderId,
@@ -244,7 +244,7 @@ class CurrencyConversionTest extends FeatureTestCase
         $this->assertEquals('EUR', Currency::code());
 
         // Create Stripe Payment Method
-        $paymentMethod = PaymentMethod::create([
+        $paymentMethod = PaymentProvider::create([
             'name' => 'Stripe',
             'provider' => 'stripe',
             'active' => true,
@@ -254,7 +254,7 @@ class CurrencyConversionTest extends FeatureTestCase
             ],
             'test_mode' => true,
         ]);
-        PaymentMethod::updateProviderCache('stripe');
+        PaymentProvider::updateProviderCache('stripe');
 
         // Update Order with Billing Address
         $this->order->update([
@@ -300,7 +300,7 @@ class CurrencyConversionTest extends FeatureTestCase
         $this->mockStripeClient($stripeMock);
 
         // 3. Call confirmPayment
-        $methodId = PaymentMethod::where('provider', 'stripe')->value('id');
+        $methodId = PaymentProvider::STRIPE;
         $response = $this->postJson(route('payment.confirm', ['provider' => $methodId]), [
             'token' => $this->order->key,
             'payment_intent_id' => 'pi_eur_confirm_test',
@@ -348,7 +348,7 @@ class CurrencyConversionTest extends FeatureTestCase
         $this->assertEquals('INR', Currency::code());
 
         // Create Razorpay Payment Method
-        $paymentMethod = PaymentMethod::create([
+        $paymentMethod = PaymentProvider::create([
             'name' => 'Razorpay',
             'provider' => 'razorpay',
             'active' => true,
@@ -358,7 +358,7 @@ class CurrencyConversionTest extends FeatureTestCase
             ],
             'test_mode' => true,
         ]);
-        PaymentMethod::updateProviderCache('razorpay');
+        PaymentProvider::updateProviderCache('razorpay');
 
         // Update Order with Billing Address
         $this->order->update([
@@ -406,7 +406,7 @@ class CurrencyConversionTest extends FeatureTestCase
         $this->mockRazorpayClient($razorpayMock);
 
         // 3. Call confirmPayment
-        $methodId = PaymentMethod::where('provider', 'razorpay')->value('id');
+        $methodId = PaymentProvider::RAZORPAY;
         $response = $this->postJson(route('payment.confirm', ['provider' => $methodId]), [
             'token' => $this->order->key,
             'payment_id' => 'pay_inr_123',
@@ -484,7 +484,7 @@ class CurrencyConversionTest extends FeatureTestCase
 
         foreach ($mappers as $mapperClass => $mockResponse) {
             // Instantiate Mapper
-            $paymentMethod = PaymentMethod::factory()->create([
+            $paymentMethod = PaymentProvider::create([
                 'provider' => 'flutterwave',
                 'credentials' => [
                     ['key' => 'CLIENT_ID', 'value' => 'test_id'],
@@ -494,7 +494,7 @@ class CurrencyConversionTest extends FeatureTestCase
             ]);
 
             // Mappers do not take Payable as argument, and they store Foreign Currency
-            $mapper = new $mapperClass($mockResponse, $paymentMethod);
+            $mapper = new $mapperClass($mockResponse);
 
             // Assertions
             // 1. Amount should be in FOREIGN currency (80.00)

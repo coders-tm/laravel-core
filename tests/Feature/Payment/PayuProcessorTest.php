@@ -5,13 +5,13 @@ namespace Tests\Feature\Payment;
 use Coderstm\Coderstm;
 use Coderstm\Exceptions\PaymentException;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Payment\Mappers\PayuPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\Processors\PayuProcessor;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\Test;
@@ -21,7 +21,7 @@ class PayuProcessorTest extends FeatureTestCase
 {
     use RefreshDatabase;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -31,7 +31,7 @@ class PayuProcessorTest extends FeatureTestCase
         ExchangeRate::create(['currency' => 'INR', 'rate' => 1.0]);
 
         // Create PayU payment method
-        $this->paymentMethod = PaymentMethod::create([
+        $this->paymentMethod = PaymentProvider::create([
             'name' => 'PayU',
             'provider' => 'payu',
             'active' => true,
@@ -44,7 +44,7 @@ class PayuProcessorTest extends FeatureTestCase
         ]);
         $this->paymentMethod->save();
 
-        PaymentMethod::updateProviderCache(PaymentMethod::PAYU);
+        PaymentProvider::updateProviderCache(PaymentProvider::PAYU);
 
         config([
             'payu.merchant_key' => 'test_key_123',
@@ -87,7 +87,6 @@ class PayuProcessorTest extends FeatureTestCase
     public function it_sets_up_payu_payment_intent_and_calculates_hash()
     {
         $processor = new PayuProcessor;
-        $processor->setPaymentMethod($this->paymentMethod);
         $payable = $this->createMockPayable();
 
         $result = $processor->setupPaymentIntent(new Request, $payable);
@@ -123,7 +122,6 @@ class PayuProcessorTest extends FeatureTestCase
     public function it_confirms_payu_payment_with_valid_hash()
     {
         $processor = Processor::make('payu');
-        $processor->setPaymentMethod($this->paymentMethod);
 
         $payable = $this->createMockPayable();
 
@@ -159,7 +157,6 @@ class PayuProcessorTest extends FeatureTestCase
     public function it_fails_confirmation_with_invalid_hash()
     {
         $processor = Processor::make('payu');
-        $processor->setPaymentMethod($this->paymentMethod);
 
         $payable = $this->createMockPayable();
 
@@ -189,12 +186,11 @@ class PayuProcessorTest extends FeatureTestCase
     public function it_handles_payu_success_callback()
     {
         $processor = new PayuProcessor;
-        $processor->setPaymentMethod($this->paymentMethod);
 
         $payment = Payment::create([
             'paymentable_type' => Order::class,
             'paymentable_id' => 1,
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
             'transaction_id' => 'pending_123',
             'amount' => 100.00,
             'status' => 'pending',
@@ -236,12 +232,11 @@ class PayuProcessorTest extends FeatureTestCase
     public function it_handles_payu_cancel_callback()
     {
         $processor = new PayuProcessor;
-        $processor->setPaymentMethod($this->paymentMethod);
 
         $payment = Payment::create([
             'paymentable_type' => Order::class,
             'paymentable_id' => 1,
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
             'transaction_id' => 'pending_123',
             'amount' => 100.00,
             'status' => 'pending',
@@ -274,7 +269,6 @@ class PayuProcessorTest extends FeatureTestCase
         $this->app->instance(\AshAllenDesign\LaravelExchangeRates\Classes\ExchangeRate::class, $exchangeRatesMock);
 
         $processor = new PayuProcessor;
-        $processor->setPaymentMethod($this->paymentMethod);
 
         // Create exchange rate for KES so that it's recognized as a valid currency by the Payable model
         ExchangeRate::create(['currency' => 'KES', 'rate' => 0.01]);
@@ -310,7 +304,6 @@ class PayuProcessorTest extends FeatureTestCase
         $this->app->instance(\AshAllenDesign\LaravelExchangeRates\Classes\ExchangeRate::class, $exchangeRatesMock);
 
         $processor = new PayuProcessor;
-        $processor->setPaymentMethod($this->paymentMethod);
 
         // Create exchange rate for KES so that it's recognized as a valid currency by the Payable model
         ExchangeRate::create(['currency' => 'KES', 'rate' => 0.01]);

@@ -5,7 +5,6 @@ namespace Coderstm\Services;
 use Coderstm\Exceptions\NpmNotFoundException;
 use Coderstm\Exceptions\NpmNotInstalledException;
 use Coderstm\Models\Module;
-use Coderstm\Models\PaymentMethod;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -105,12 +104,12 @@ class Helpers
     /**
      * Load payment methods configuration from database
      *
-     * @deprecated This method is deprecated and will be removed in a future version. Use Coderstm\Models\PaymentMethod::loadPaymentMethodsConfig() instead.
+     * @deprecated This method is deprecated and will be removed in a future version. Use Coderstm\Services\PaymentProvider::syncConfig() instead.
      */
     public static function loadPaymentMethodsConfig(): void
     {
         try {
-            PaymentMethod::syncConfig();
+            PaymentProvider::syncConfig();
         } catch (\Throwable $e) {
             throw $e;
         }

@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
@@ -15,7 +14,7 @@ class KlarnaPayment extends AbstractPayment
      * @param  object|array  $response  Klarna session or order response
      * @param  PaymentMethod  $paymentMethod  Payment method (required)
      */
-    public function __construct($response, PaymentMethod $paymentMethod)
+    public function __construct($response, ?string $provider = null)
     {
         // Convert to array if object
         if (is_object($response)) {
@@ -23,7 +22,7 @@ class KlarnaPayment extends AbstractPayment
         }
 
         // Set payment method
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         // Determine transaction ID (session_id or order_id)
         $this->transactionId = $response['order_id'] ?? $response['session_id'] ?? uniqid('klarna_');
@@ -85,7 +84,7 @@ class KlarnaPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

@@ -5,11 +5,11 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\StripePayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Stripe\Exception\ApiErrorException;
 
@@ -155,7 +155,7 @@ class StripeProcessor extends AbstractPaymentProcessor implements PaymentProcess
 
     public function getProvider(): string
     {
-        return PaymentMethod::STRIPE;
+        return PaymentProvider::STRIPE;
     }
 
     public function supportedCurrencies(): array
@@ -215,7 +215,7 @@ class StripeProcessor extends AbstractPaymentProcessor implements PaymentProcess
             }
 
             // Use new constructor pattern with SDK object
-            $paymentData = new StripePayment($intent, $this->paymentMethod);
+            $paymentData = new StripePayment($intent, $this->getProvider());
 
             return PaymentResult::success(
                 paymentData: $paymentData,

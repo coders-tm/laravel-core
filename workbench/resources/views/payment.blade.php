@@ -339,7 +339,7 @@
                             <li class="mb-2">
                                 <i class="fas fa-database me-2"></i>
                                 <strong>Payment Methods:</strong> Loaded from database via
-                                <code>PaymentMethod::toPublic()</code>
+                                <code>PaymentProvider::toPublic()</code>
                             </li>
                             <li class="mb-2">
                                 <i class="fas fa-cloud me-2"></i>

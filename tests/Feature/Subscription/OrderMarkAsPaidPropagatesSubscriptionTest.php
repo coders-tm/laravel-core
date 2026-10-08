@@ -7,7 +7,6 @@ use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Subscription;
 use Coderstm\Models\Subscription\Plan;
 use Database\Seeders\NotificationSeeder;
-use Database\Seeders\PaymentMethodSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\FeatureTestCase;
 
@@ -20,7 +19,6 @@ class OrderMarkAsPaidPropagatesSubscriptionTest extends FeatureTestCase
         parent::setUp();
 
         $this->seed(NotificationSeeder::class);
-        $this->seed(PaymentMethodSeeder::class);
 
         // Ensure app.currency is set for these tests
         config(['app.currency' => 'USD']);

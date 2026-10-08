@@ -3,20 +3,20 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\StripePayment;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\Processors\StripeProcessor;
+use Coderstm\Services\PaymentMethod;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Stripe\StripeClient;
+use Tests\Concerns\ConfiguresPaymentProviders;
 use Tests\Feature\FeatureTestCase;
 
 class StripeProcessorTest extends FeatureTestCase
 {
-    use WithFaker;
-
-    protected PaymentMethod $paymentMethod;
+    use ConfiguresPaymentProviders, WithFaker;
 
     protected function setUp(): void
     {
@@ -27,23 +27,13 @@ class StripeProcessorTest extends FeatureTestCase
             $this->markTestSkipped('Stripe credentials not configured. Set STRIPE_SECRET in phpunit.xml');
         }
 
-        // Get Stripe payment method created by seeder
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::STRIPE);
-
-        if (! $paymentMethod) {
-            $this->markTestSkipped('Stripe payment method not found. Run seeders first.');
-        }
-
-        $this->paymentMethod = $paymentMethod;
-
-        // Ensure credentials are correct and published for test
-        $this->paymentMethod->credentials = collect([
-            ['key' => 'API_KEY', 'value' => env('STRIPE_KEY'), 'publish' => true],
-            ['key' => 'API_SECRET', 'value' => env('STRIPE_SECRET'), 'publish' => false],
-            ['key' => 'WEBHOOK_SECRET', 'value' => env('STRIPE_WEBHOOK_SECRET'), 'publish' => false],
+        $this->configureProvider(PaymentProvider::STRIPE, [
+            'key' => env('STRIPE_KEY'),
+            'secret' => env('STRIPE_SECRET'),
+            'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+            'test_mode' => true,
+            'methods' => ['visa', 'mastercard', 'american_express', 'rupay'],
         ]);
-        $this->paymentMethod->save();
-        PaymentMethod::updateProviderCache(PaymentMethod::STRIPE);
     }
 
     protected function tearDown(): void
@@ -76,18 +66,23 @@ class StripeProcessorTest extends FeatureTestCase
         return json_decode(json_encode($data));
     }
 
+    protected function provider(): PaymentMethod
+    {
+        return PaymentProvider::findProvider(PaymentProvider::STRIPE);
+    }
+
     #[Test]
     public function it_creates_stripe_payment_method_with_correct_configuration()
     {
-        $this->assertNotNull($this->paymentMethod);
-        $this->assertEquals('stripe', $this->paymentMethod->provider);
-        $this->assertTrue($this->paymentMethod->active);
-        // test_mode may be set via seeder or environment; ensure it's a boolean
-        $this->assertIsBool($this->paymentMethod->test_mode);
+        $this->assertNotNull($this->provider());
+        $this->assertEquals('stripe', $this->provider()->provider);
+        $this->assertTrue($this->provider()->enabled);
+        // environment is derived from test_mode
+        $this->assertNotNull($this->provider()->environment);
 
         // Methods can be stored as simple strings or as objects (key/label).
         // Normalize to method keys for assertions.
-        $methods = $this->paymentMethod->methods;
+        $methods = $this->provider()->methods;
         $normalized = array_map(function ($m) {
             if (is_array($m) && isset($m['key'])) {
                 return $m['key'];
@@ -127,9 +122,9 @@ class StripeProcessorTest extends FeatureTestCase
     #[Test]
     public function it_handles_stripe_payment_methods_array()
     {
-        $this->assertIsArray($this->paymentMethod->methods);
+        $this->assertIsArray($this->provider()->methods);
 
-        $methods = $this->paymentMethod->methods;
+        $methods = $this->provider()->methods;
         $normalized = array_map(function ($m) {
             if (is_array($m) && isset($m['key'])) {
                 return $m['key'];
@@ -147,7 +142,7 @@ class StripeProcessorTest extends FeatureTestCase
     #[Test]
     public function it_supports_multiple_card_types()
     {
-        $methods = $this->paymentMethod->methods;
+        $methods = $this->provider()->methods;
         $normalized = array_map(function ($m) {
             if (is_array($m) && isset($m['key'])) {
                 return $m['key'];
@@ -222,10 +217,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create a payment mapper to test metadata extraction and formatting
-        $payment = new StripePayment(
-            $this->arrayToObject($paymentIntentArray),
-            $this->paymentMethod
-        );
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('card', $metadata['payment_method_type']);
@@ -281,10 +273,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create payment mapper to test metadata extraction
-        $payment = new StripePayment(
-            $this->arrayToObject($paymentIntentArray),
-            $this->paymentMethod
-        );
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('us_bank_account', $metadata['payment_method_type']);
@@ -349,10 +338,7 @@ class StripeProcessorTest extends FeatureTestCase
         }
 
         // Create payment mapper to test metadata extraction
-        $payment = new StripePayment(
-            $this->arrayToObject($paymentIntentArray),
-            $this->paymentMethod
-        );
+        $payment = new StripePayment($this->arrayToObject($paymentIntentArray));
 
         $metadata = $payment->getMetadata();
         $this->assertEquals('sepa_debit', $metadata['payment_method_type']);

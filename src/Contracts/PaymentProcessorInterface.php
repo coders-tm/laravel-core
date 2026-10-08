@@ -5,7 +5,6 @@ namespace Coderstm\Contracts;
 use Coderstm\Exceptions\PaymentException;
 use Coderstm\Exceptions\RefundException;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
@@ -56,14 +55,14 @@ interface PaymentProcessorInterface
     public function validateCurrency(Payable $payable): void;
 
     /**
-     * Set the payment method for this processor
+     * Get the payment provider for this processor
      */
-    public function setPaymentMethod(PaymentMethod $paymentMethod): PaymentProcessorInterface;
+    public function getPaymentMethod(): mixed;
 
     /**
-     * Get the payment method for this processor
+     * Get the payment provider configuration array from the registry
      */
-    public function getPaymentMethod(): ?PaymentMethod;
+    public function getConfig(): ?array;
 
     /**
      * Set the payable for this processor

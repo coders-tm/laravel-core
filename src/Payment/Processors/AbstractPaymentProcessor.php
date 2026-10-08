@@ -4,22 +4,15 @@ namespace Coderstm\Payment\Processors;
 
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 abstract class AbstractPaymentProcessor implements PaymentProcessorInterface
 {
-    /**
-     * The payment method instance
-     *
-     * @var PaymentMethod|null
-     */
-    protected $paymentMethod = null;
-
     /**
      * The payable instance
      *
@@ -106,29 +99,19 @@ abstract class AbstractPaymentProcessor implements PaymentProcessorInterface
     }
 
     /**
-     * Set the payment method for this processor
+     * Get the payment provider slug for this processor
      */
-    public function setPaymentMethod(PaymentMethod $paymentMethod): PaymentProcessorInterface
+    public function getPaymentMethod(): mixed
     {
-        $this->paymentMethod = $paymentMethod;
-
-        return $this;
+        return $this->getProvider();
     }
 
     /**
-     * Get the payment method for this processor
+     * Get the payment provider configuration array from the registry
      */
-    public function getPaymentMethod(): ?PaymentMethod
+    public function getConfig(): ?array
     {
-        return $this->paymentMethod;
-    }
-
-    /**
-     * Get the payment method ID for this processor
-     */
-    public function getPaymentMethodId(): ?int
-    {
-        return $this->paymentMethod ? $this->paymentMethod->id : null;
+        return PaymentProvider::find($this->getProvider());
     }
 
     /**

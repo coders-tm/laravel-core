@@ -2,7 +2,7 @@
 
 namespace Coderstm\Http\Controllers;
 
-use Coderstm\Models\AppSetting;
+use Coderstm\Facades\Settings;
 use Coderstm\Services\Helpers;
 use Coderstm\Services\Theme\FileMeta;
 use Illuminate\Http\Request;
@@ -48,7 +48,7 @@ class ThemeController extends Controller
 
         if (File::exists($configPath)) {
             Theme::set($theme);
-            AppSetting::updateValue('theme', ['active' => $theme]);
+            Settings::set('theme', ['active' => $theme]);
 
             return response()->json(['message' => __('Theme activated successfully')], 200);
         }

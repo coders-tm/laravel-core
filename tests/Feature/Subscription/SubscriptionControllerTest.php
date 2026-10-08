@@ -4,14 +4,13 @@ namespace Tests\Feature\Subscription;
 
 use App\Models\User;
 use Coderstm\Models\Coupon;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Redeem;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Subscription;
 use Coderstm\Models\Subscription\Feature;
 use Coderstm\Models\Subscription\Plan;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
-use Database\Seeders\PaymentMethodSeeder;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\FeatureTestCase;
 
@@ -29,7 +28,6 @@ class SubscriptionControllerTest extends FeatureTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PaymentMethodSeeder::class);
         $this->seed(NotificationSeeder::class);
         $this->user = User::factory()->create();
         $this->plan = Plan::factory()->create();
@@ -824,7 +822,11 @@ class SubscriptionControllerTest extends FeatureTestCase
     public function test_user_cannot_pay_subscription()
     {
         $plan = Plan::factory()->create();
-        $paymentMethod = PaymentMethod::factory()->create();
+        $paymentMethod = PaymentProvider::create([
+            'provider' => PaymentProvider::MANUAL,
+            'name' => 'Manual Payment',
+            'enabled' => true,
+        ]);
 
         $subscription = Subscription::factory()->create([
             'user_id' => $this->user->id,

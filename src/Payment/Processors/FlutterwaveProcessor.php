@@ -5,12 +5,12 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Mappers\FlutterwavePayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -20,7 +20,7 @@ class FlutterwaveProcessor extends AbstractPaymentProcessor implements PaymentPr
 
     public function getProvider(): string
     {
-        return PaymentMethod::FLUTTERWAVE;
+        return PaymentProvider::FLUTTERWAVE;
     }
 
     public function supportedCurrencies(): array
@@ -74,7 +74,7 @@ class FlutterwaveProcessor extends AbstractPaymentProcessor implements PaymentPr
             }
 
             // Update Payment
-            $payment->updateFromPaymentData(new FlutterwavePayment($data, $this->paymentMethod));
+            $payment->updateFromPaymentData(new FlutterwavePayment($data, $this->getProvider()));
 
             return CallbackResult::success(
                 message: 'Payment completed successfully!',
@@ -133,7 +133,7 @@ class FlutterwaveProcessor extends AbstractPaymentProcessor implements PaymentPr
             $payment = Payment::create([
                 'paymentable_type' => $payable->getSource()->getMorphClass(),
                 'paymentable_id' => $payable->getSourceId(),
-                'payment_method_id' => $this->getPaymentMethodId(),
+                'provider' => $this->getProvider(),
                 'transaction_id' => 'FLW_'.$payable->getReferenceId().'_'.time(), // Pending Ref
                 'amount' => $payable->getGrandTotal(),
                 'status' => Payment::STATUS_PENDING,
@@ -166,7 +166,7 @@ class FlutterwaveProcessor extends AbstractPaymentProcessor implements PaymentPr
                 ],
                 'meta' => array_merge(
                     $payable->getMetadata(),
-                    ['payment_method_id' => $this->paymentMethod->id]
+                    ['provider' => $this->getProvider()]
                 ),
             ];
 

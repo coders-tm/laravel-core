@@ -58,7 +58,7 @@ class OrderController extends Controller
             'line_items.*.title' => 'required|string',
             'line_items.*.discount.value' => 'required_if:line_items.*.discount,not_null',
             'line_items.*.discount.type' => 'required_if:line_items.*.discount,not_null',
-            'payment_method' => 'sometimes|exists:payment_methods,id',
+            'payment_method' => 'sometimes|string',
         ];
 
         $this->validate($request, $rules);
@@ -108,7 +108,7 @@ class OrderController extends Controller
             'line_items.*.title' => 'required|string',
             'line_items.*.discount.value' => 'required_if:line_items.*.discount,not_null',
             'line_items.*.discount.type' => 'required_if:line_items.*.discount,not_null',
-            'payment_method' => 'sometimes|exists:payment_methods,id',
+            'payment_method' => 'sometimes|string',
         ];
 
         // Validate those rules
@@ -175,7 +175,7 @@ class OrderController extends Controller
 
         // Set rules
         $rules = [
-            'payment_method' => 'required|exists:payment_methods,id',
+            'payment_method' => 'required|string',
         ];
 
         // Validate those rules

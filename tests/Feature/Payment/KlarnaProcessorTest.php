@@ -3,12 +3,12 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\KlarnaPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\Processors\KlarnaProcessor;
 use Coderstm\Services\Payment\KlarnaClient;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -17,7 +17,7 @@ class KlarnaProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -29,7 +29,7 @@ class KlarnaProcessorTest extends FeatureTestCase
         }
 
         // Get Klarna payment method created by seeder (don't filter by enabled status)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::KLARNA);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::KLARNA);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('Klarna payment method not found. Run seeders first.');
@@ -37,7 +37,7 @@ class KlarnaProcessorTest extends FeatureTestCase
 
         // Enable the payment method for testing
         $paymentMethod->update(['active' => true, 'test_mode' => true]);
-        PaymentMethod::updateProviderCache(PaymentMethod::KLARNA);
+        PaymentProvider::updateProviderCache(PaymentProvider::KLARNA);
 
         $this->paymentMethod = $paymentMethod;
     }
@@ -113,7 +113,7 @@ class KlarnaProcessorTest extends FeatureTestCase
     #[Test]
     public function it_includes_klarna_in_public_payment_methods()
     {
-        $publicMethods = PaymentMethod::toPublic();
+        $publicMethods = PaymentProvider::toPublic();
 
         $klarnaMethod = $publicMethods->firstWhere('provider', 'klarna');
 
@@ -175,8 +175,7 @@ class KlarnaProcessorTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
         $payment = new KlarnaPayment(
-            $session,
-            $this->paymentMethod
+            $session
         );
 
         $metadata = $payment->getMetadata();
@@ -200,8 +199,7 @@ class KlarnaProcessorTest extends FeatureTestCase
             'grand_total' => 200.00,
         ]);
         $payment = new KlarnaPayment(
-            $order,
-            $this->paymentMethod
+            $order
         );
 
         $metadata = $payment->getMetadata();
@@ -225,8 +223,7 @@ class KlarnaProcessorTest extends FeatureTestCase
             'grand_total' => 150.00,
         ]);
         $payment = new KlarnaPayment(
-            $order,
-            $this->paymentMethod
+            $order
         );
 
         $metadata = $payment->getMetadata();
@@ -250,8 +247,7 @@ class KlarnaProcessorTest extends FeatureTestCase
             'grand_total' => 250.00,
         ]);
         $payment = new KlarnaPayment(
-            $order,
-            $this->paymentMethod
+            $order
         );
 
         $metadata = $payment->getMetadata();
@@ -275,8 +271,7 @@ class KlarnaProcessorTest extends FeatureTestCase
             'grand_total' => 300.00,
         ]);
         $payment = new KlarnaPayment(
-            $order,
-            $this->paymentMethod
+            $order
         );
 
         $metadata = $payment->getMetadata();

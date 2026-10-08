@@ -4,12 +4,12 @@ namespace Coderstm\Payment\Processors;
 
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Subscription;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +19,7 @@ class WalletProcessor extends AbstractPaymentProcessor implements PaymentProcess
 
     public function getProvider(): string
     {
-        return PaymentMethod::WALLET;
+        return PaymentProvider::WALLET;
     }
 
     public function supportedCurrencies(): array

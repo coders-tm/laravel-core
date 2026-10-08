@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use Coderstm\Models\AppSetting;
+use Coderstm\Facades\Settings;
 use Coderstm\Traits\Helpers;
 use Illuminate\Database\Seeder;
 
@@ -20,9 +20,7 @@ class SettingsSeeder extends Seeder
         $items = json_decode(replace_short_code(file_get_contents(database_path('data/app-settings.json'))), true);
 
         foreach ($items as $item) {
-            AppSetting::updateOrInsert([
-                'key' => $item['key'],
-            ], $item);
+            Settings::set($item['key'], $item['options'] ?? []);
         }
     }
 }

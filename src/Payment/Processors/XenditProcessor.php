@@ -5,12 +5,12 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Mappers\XenditPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Xendit\Invoice\Invoice;
@@ -21,7 +21,7 @@ class XenditProcessor extends AbstractPaymentProcessor implements PaymentProcess
 
     public function getProvider(): string
     {
-        return PaymentMethod::XENDIT;
+        return PaymentProvider::XENDIT;
     }
 
     public function supportedCurrencies(): array
@@ -102,7 +102,7 @@ class XenditProcessor extends AbstractPaymentProcessor implements PaymentProcess
             }
 
             // Update payment record using mapper
-            $payment->updateFromPaymentData(new XenditPayment($invoice, $this->paymentMethod));
+            $payment->updateFromPaymentData(new XenditPayment($invoice, $this->getProvider()));
 
             return CallbackResult::success(
                 message: 'Payment completed successfully!',
@@ -183,7 +183,7 @@ class XenditProcessor extends AbstractPaymentProcessor implements PaymentProcess
             $payment = Payment::create([
                 'paymentable_type' => $payable->getSource()->getMorphClass(),
                 'paymentable_id' => $payable->getSourceId(),
-                'payment_method_id' => $this->getPaymentMethodId(),
+                'provider' => $this->getProvider(),
                 'transaction_id' => 'pending_'.uniqid(), // Placeholder until we get the invoice ID
                 'amount' => $payable->getGrandTotal(),
                 'status' => Payment::STATUS_PENDING,

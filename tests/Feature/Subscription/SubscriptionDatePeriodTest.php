@@ -4,13 +4,12 @@ namespace Tests\Feature\Subscription;
 
 use Carbon\Carbon;
 use Coderstm\Contracts\SubscriptionStatus;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Subscription;
 use Coderstm\Models\Subscription\Plan;
 use Coderstm\Models\User;
 use Coderstm\Services\Admin\SubscriptionService;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
-use Database\Seeders\PaymentMethodSeeder;
 use Tests\Feature\FeatureTestCase;
 
 /**
@@ -25,13 +24,11 @@ class SubscriptionDatePeriodTest extends FeatureTestCase
 
     protected Plan $yearlyPlan;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->seed(PaymentMethodSeeder::class);
         $this->seed(NotificationSeeder::class);
 
         $this->user = User::factory()->create();
@@ -53,7 +50,11 @@ class SubscriptionDatePeriodTest extends FeatureTestCase
             'trial_days' => 0,
         ]);
 
-        $this->paymentMethod = PaymentMethod::first();
+        $this->paymentMethod = PaymentProvider::create([
+            'provider' => PaymentProvider::MANUAL,
+            'name' => 'Manual Payment',
+            'enabled' => true,
+        ]);
     }
 
     /**

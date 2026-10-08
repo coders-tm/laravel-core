@@ -5,12 +5,12 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Mappers\PayuPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
@@ -156,7 +156,7 @@ class PayuProcessor extends AbstractPaymentProcessor implements PaymentProcessor
 
     public function getProvider(): string
     {
-        return PaymentMethod::PAYU;
+        return PaymentProvider::PAYU;
     }
 
     public function supportedCurrencies(): array
@@ -190,7 +190,7 @@ class PayuProcessor extends AbstractPaymentProcessor implements PaymentProcessor
         $payment = Payment::create([
             'paymentable_type' => $isModel ? $source->getMorphClass() : null,
             'paymentable_id' => $isModel ? $payable->getSourceId() : null,
-            'payment_method_id' => $this->getPaymentMethodId(),
+            'provider' => $this->getProvider(),
             'transaction_id' => 'pending_'.uniqid(),
             'amount' => $payable->getGrandTotal(),
             'status' => Payment::STATUS_PENDING,
@@ -247,7 +247,7 @@ class PayuProcessor extends AbstractPaymentProcessor implements PaymentProcessor
             }
 
             $response = $request->all();
-            $paymentData = new PayuPayment($response, $this->paymentMethod);
+            $paymentData = new PayuPayment($response, $this->getProvider());
 
             return PaymentResult::success(
                 paymentData: $paymentData,
@@ -286,7 +286,7 @@ class PayuProcessor extends AbstractPaymentProcessor implements PaymentProcessor
                 return CallbackResult::failed('Payment was unsuccessful: '.($request->input('error_Message') ?? 'Failed'));
             }
 
-            $payment->updateFromPaymentData(new PayuPayment($request->all(), $this->paymentMethod));
+            $payment->updateFromPaymentData(new PayuPayment($request->all(), $this->getProvider()));
 
             return CallbackResult::success(
                 message: 'PayU payment was successful.',

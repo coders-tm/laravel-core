@@ -11,6 +11,7 @@ use Coderstm\Events\GoCardless\WebhookReceived;
 use Coderstm\Models\Payment as ModelsPayment;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Subscription;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
@@ -169,7 +170,7 @@ class GoCardlessController extends Controller
      */
     protected function isPaymentAlreadyProcessed(string $paymentId): bool
     {
-        return ModelsPayment::where('payment_method_id', config('gocardless.id'))
+        return ModelsPayment::where('provider', PaymentProvider::GOCARDLESS)
             ->where('transaction_id', $paymentId)
             ->exists();
     }

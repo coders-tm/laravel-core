@@ -4,11 +4,11 @@ namespace Tests\Feature\Payment;
 
 use Coderstm\Exceptions\RefundException;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\User;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -22,13 +22,13 @@ class RefundProcessorTest extends FeatureTestCase
 
     protected $order;
 
-    protected PaymentMethod $stripePaymentMethod;
+    protected $stripePaymentMethod;
 
-    protected PaymentMethod $paypalPaymentMethod;
+    protected $paypalPaymentMethod;
 
-    protected PaymentMethod $walletPaymentMethod;
+    protected $walletPaymentMethod;
 
-    protected PaymentMethod $manualPaymentMethod;
+    protected $manualPaymentMethod;
 
     protected function setUp(): void
     {
@@ -38,23 +38,23 @@ class RefundProcessorTest extends FeatureTestCase
 
         $this->user = User::factory()->create();
 
-        $this->stripePaymentMethod = PaymentMethod::firstOrCreate(
-            ['provider' => PaymentMethod::STRIPE],
+        $this->stripePaymentMethod = PaymentProvider::firstOrCreate(
+            ['provider' => PaymentProvider::STRIPE],
             ['name' => 'Credit Card', 'active' => true]
         );
 
-        $this->paypalPaymentMethod = PaymentMethod::firstOrCreate(
-            ['provider' => PaymentMethod::PAYPAL],
+        $this->paypalPaymentMethod = PaymentProvider::firstOrCreate(
+            ['provider' => PaymentProvider::PAYPAL],
             ['name' => 'PayPal', 'active' => true]
         );
 
-        $this->walletPaymentMethod = PaymentMethod::firstOrCreate(
-            ['provider' => PaymentMethod::WALLET],
+        $this->walletPaymentMethod = PaymentProvider::firstOrCreate(
+            ['provider' => PaymentProvider::WALLET],
             ['name' => 'Wallet', 'active' => true]
         );
 
-        $this->manualPaymentMethod = PaymentMethod::firstOrCreate(
-            ['provider' => PaymentMethod::MANUAL],
+        $this->manualPaymentMethod = PaymentProvider::firstOrCreate(
+            ['provider' => PaymentProvider::MANUAL],
             ['name' => 'Manual', 'active' => true]
         );
 
@@ -197,7 +197,6 @@ class RefundProcessorTest extends FeatureTestCase
     public function wallet_processor_throws_on_refund()
     {
         $processor = Processor::make('wallet');
-        $processor->setPaymentMethod($this->walletPaymentMethod);
 
         $payment = $this->createPayment($this->walletPaymentMethod);
 
@@ -211,7 +210,6 @@ class RefundProcessorTest extends FeatureTestCase
     public function manual_processor_throws_on_refund()
     {
         $processor = Processor::make('manual');
-        $processor->setPaymentMethod($this->manualPaymentMethod);
 
         $payment = $this->createPayment($this->manualPaymentMethod);
 
@@ -310,12 +308,12 @@ class RefundProcessorTest extends FeatureTestCase
         $this->order->refundToWallet('Second refund');
     }
 
-    protected function createPayment(PaymentMethod $method, float $amount = 100.00): Payment
+    protected function createPayment($method, float $amount = 100.00): Payment
     {
         return $this->order->payments()->create([
             'amount' => $amount,
             'status' => Payment::STATUS_COMPLETED,
-            'payment_method_id' => $method->id,
+            'provider' => $method->provider,
             'transaction_id' => 'txn_'.uniqid(),
             'processed_at' => now(),
         ]);

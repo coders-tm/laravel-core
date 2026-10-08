@@ -14,12 +14,12 @@ use Coderstm\Events\Shop\PaymentSuccessful;
 use Coderstm\Facades\Currency;
 use Coderstm\Models\Address;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Refund;
 use Coderstm\Models\Shop\Order\Contact;
 use Coderstm\Models\Shop\Order\Customer;
 use Coderstm\Models\Subscription;
 use Coderstm\Repository\CartRepository;
+use Coderstm\Services\PaymentProvider;
 use Coderstm\Services\Resource;
 use Coderstm\Traits\Core;
 use Coderstm\Traits\HasRefunds;
@@ -515,7 +515,7 @@ class Order extends Model implements Currencyable
      */
     public function markAsPaidUsingWallet(array $transaction = [])
     {
-        return $this->markAsPaid(PaymentMethod::walletId(), $transaction);
+        return $this->markAsPaid(PaymentProvider::WALLET, $transaction);
     }
 
     /**
@@ -595,7 +595,7 @@ class Order extends Model implements Currencyable
             $this->createPayment($payment, $transaction);
         } elseif ($payment) {
             $this->createPayment([
-                'payment_method_id' => $payment,
+                'provider' => $payment,
                 'transaction_id' => $transaction['id'] ?? null,
                 'amount' => $transaction['amount'] ?? $this->grand_total,
                 'status' => $paymentStatus,

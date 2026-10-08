@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
             SettingsSeeder::class,
             GroupSeeder::class,
             NotificationSeeder::class,
-            PaymentMethodSeeder::class,
             PlanSeeder::class,
             TaxSeeder::class,
         ]);

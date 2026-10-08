@@ -4,10 +4,10 @@ namespace Coderstm\Payment\Processors;
 
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\MercadoPagoPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 
 class MercadoPagoProcessor extends AbstractPaymentProcessor implements PaymentProcessorInterface
@@ -16,7 +16,7 @@ class MercadoPagoProcessor extends AbstractPaymentProcessor implements PaymentPr
 
     public function getProvider(): string
     {
-        return PaymentMethod::MERCADOPAGO;
+        return PaymentProvider::MERCADOPAGO;
     }
 
     public function supportedCurrencies(): array
@@ -97,7 +97,7 @@ class MercadoPagoProcessor extends AbstractPaymentProcessor implements PaymentPr
                 PaymentResult::failed("Payment not approved. Status: {$payment->status}");
             }
 
-            $paymentData = new MercadoPagoPayment($payment, $this->paymentMethod);
+            $paymentData = new MercadoPagoPayment($payment, $this->getProvider());
 
             return PaymentResult::success(
                 paymentData: $paymentData,

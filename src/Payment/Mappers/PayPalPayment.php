@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
@@ -15,7 +14,7 @@ class PayPalPayment extends AbstractPayment
      * @param  object|array  $response  PayPal order/capture response
      * @param  PaymentMethod  $paymentMethod  Payment method (required)
      */
-    public function __construct($response, PaymentMethod $paymentMethod)
+    public function __construct($response, ?string $provider = null)
     {
         // Convert array to object for consistent access (handles deep nesting)
         if (is_array($response)) {
@@ -23,7 +22,7 @@ class PayPalPayment extends AbstractPayment
         }
 
         // Set payment method
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         // Extract transaction ID
         if (isset($response->purchase_units[0]->payments->captures[0]->id)) {
@@ -84,7 +83,7 @@ class PayPalPayment extends AbstractPayment
 
             if (isset($payer->name)) {
                 $normalized['payer_name'] = trim(
-                    ($payer->name->given_name ?? '') . ' ' . ($payer->name->surname ?? '')
+                    ($payer->name->given_name ?? '').' '.($payer->name->surname ?? '')
                 );
             }
         }
@@ -120,7 +119,7 @@ class PayPalPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

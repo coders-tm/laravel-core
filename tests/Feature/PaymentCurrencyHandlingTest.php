@@ -4,11 +4,11 @@ namespace Tests\Feature;
 
 use Coderstm\Facades\Currency;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\User;
 use Coderstm\Payment\Payable;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use PHPUnit\Framework\Attributes\Test;
@@ -25,7 +25,7 @@ class PaymentCurrencyHandlingTest extends FeatureTestCase
         Config::set('app.currency', 'USD');
 
         // Create payment method
-        PaymentMethod::create([
+        PaymentProvider::create([
             'name' => 'Stripe',
             'provider' => 'stripe',
             'active' => true,
@@ -65,7 +65,7 @@ class PaymentCurrencyHandlingTest extends FeatureTestCase
         // Simulate Payment Creation (as done in PaymentController/Order)
         // Create a Payment record mimicking the result of a processor
         $payment = Payment::createForOrder($order, [
-            'payment_method_id' => PaymentMethod::where('provider', 'stripe')->first()->id,
+            'provider' => PaymentProvider::STRIPE,
             'transaction_id' => 'tx_123456',
             'amount' => $payable->getGrandTotal(), // Base Amount (100)
             'status' => 'completed',

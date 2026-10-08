@@ -140,13 +140,6 @@ class Coderstm
     public static $refundModel = 'Coderstm\\Models\\Refund';
 
     /**
-     * The default payment method model class name.
-     *
-     * @var string
-     */
-    public static $paymentMethodModel = 'Coderstm\\Models\\PaymentMethod';
-
-    /**
      * The default address model class name.
      *
      * @var string
@@ -597,22 +590,6 @@ class Coderstm
     }
 
     /**
-     * Set the payment method model class name.
-     *
-     * @param  string  $paymentMethodModel
-     * @return void
-     */
-    public static function usePaymentMethodModel($paymentMethodModel)
-    {
-        static::$paymentMethodModel = $paymentMethodModel;
-
-        // Register morph map for payment method model
-        Relation::morphMap([
-            'PaymentMethod' => $paymentMethodModel,
-        ]);
-    }
-
-    /**
      * Set the address model class name.
      *
      * @param  string  $addressModel
@@ -730,7 +707,6 @@ class Coderstm
             'Coupon' => static::$couponModel,
             'Payment' => static::$paymentModel,
             'Refund' => static::$refundModel,
-            'PaymentMethod' => static::$paymentMethodModel,
             'Address' => static::$addressModel,
             'File' => static::$fileModel,
             'Task' => static::$taskModel,

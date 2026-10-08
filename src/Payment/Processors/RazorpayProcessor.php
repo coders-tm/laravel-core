@@ -5,12 +5,12 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Payment\Mappers\RazorpayPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Razorpay\Api\Errors\Error;
@@ -21,7 +21,7 @@ class RazorpayProcessor extends AbstractPaymentProcessor implements PaymentProce
 
     public function getProvider(): string
     {
-        return PaymentMethod::RAZORPAY;
+        return PaymentProvider::RAZORPAY;
     }
 
     public function supportedCurrencies(): array
@@ -86,7 +86,7 @@ class RazorpayProcessor extends AbstractPaymentProcessor implements PaymentProce
                 return PaymentResult::failed('Payment not captured');
             }
 
-            $paymentData = new RazorpayPayment($payment_details, $this->paymentMethod);
+            $paymentData = new RazorpayPayment($payment_details, $this->getProvider());
 
             return PaymentResult::success(
                 paymentData: $paymentData,

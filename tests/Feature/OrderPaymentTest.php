@@ -4,10 +4,9 @@ namespace Tests\Feature;
 
 use Coderstm\Coderstm;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
-use Database\Seeders\PaymentMethodSeeder;
 use Illuminate\Database\Eloquent\Collection;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -18,8 +17,6 @@ class OrderPaymentTest extends FeatureTestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->seed(PaymentMethodSeeder::class);
         $this->seed(NotificationSeeder::class);
 
         // Set up models
@@ -221,11 +218,11 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 99.99,
         ]);
 
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $response = $this->postJson('/api/payment/setup-intent', [
             'token' => $order->key,
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         // The Stripe integration is working (or 500 if offline/sandbox)
@@ -246,10 +243,10 @@ class OrderPaymentTest extends FeatureTestCase
     #[Test]
     public function it_validates_required_token_for_setup_intent()
     {
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $response = $this->postJson('/api/payment/setup-intent', [
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         $response->assertStatus(422)
@@ -267,11 +264,11 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 99.99,
         ]);
 
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $response = $this->postJson('/api/payment/setup-intent', [
             'token' => $order->key,
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         $response->assertStatus(422)
@@ -283,10 +280,10 @@ class OrderPaymentTest extends FeatureTestCase
     #[Test]
     public function it_validates_required_token_for_confirm_payment()
     {
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $response = $this->postJson('/api/payment/confirm', [
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         $response->assertStatus(422)
@@ -304,11 +301,11 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 99.99,
         ]);
 
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $response = $this->postJson('/api/payment/confirm', [
             'token' => $order->key,
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         $response->assertStatus(200)
@@ -351,7 +348,8 @@ class OrderPaymentTest extends FeatureTestCase
     public function it_returns_only_active_payment_methods()
     {
         // Disable PayPal
-        PaymentMethod::where('provider', 'paypal')->update(['active' => false]);
+        PaymentProvider::add(PaymentProvider::PAYPAL, ['enabled' => false]);
+        PaymentProvider::applyProviderConfig(PaymentProvider::PAYPAL);
 
         $response = $this->getJson('/api/application/payment-methods');
 
@@ -537,11 +535,11 @@ class OrderPaymentTest extends FeatureTestCase
         $this->assertCount(2, $order->fresh()->line_items);
 
         // Step 5: Attempt to setup payment intent (will fail without proper mocking, but validates flow)
-        $stripePaymentMethod = PaymentMethod::where('provider', 'stripe')->first();
+        $stripePaymentMethod = PaymentProvider::findProvider(PaymentProvider::STRIPE);
 
         $setupResponse = $this->postJson('/api/payment/setup-intent', [
             'token' => $order->key,
-            'provider' => $stripePaymentMethod->id,
+            'provider' => PaymentProvider::STRIPE,
         ]);
 
         // We expect this to fail with 500 due to Stripe not being mocked, or 422 for validation
@@ -566,7 +564,7 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
 
-        $paymentMethod = PaymentMethod::firstOrCreate(
+        $paymentMethod = PaymentProvider::firstOrCreate(
             ['provider' => 'payu'],
             ['name' => 'PayU', 'active' => true]
         );
@@ -577,12 +575,12 @@ class OrderPaymentTest extends FeatureTestCase
                 ['key' => 'MERCHANT_SALT', 'value' => 'test_salt_123', 'publish' => false],
             ]),
         ]);
-        PaymentMethod::updateProviderCache('payu');
+        PaymentProvider::updateProviderCache('payu');
 
         $payment = Payment::create([
             'paymentable_type' => Order::class,
             'paymentable_id' => $order->id,
-            'payment_method_id' => $paymentMethod->id,
+            'provider' => $paymentMethod->provider,
             'transaction_id' => 'txn_12345',
             'amount' => 100.00,
             'status' => Payment::STATUS_PENDING,
@@ -638,7 +636,7 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
 
-        $paymentMethod = PaymentMethod::firstOrCreate(
+        $paymentMethod = PaymentProvider::firstOrCreate(
             ['provider' => 'payu'],
             ['name' => 'PayU', 'active' => true]
         );
@@ -646,7 +644,7 @@ class OrderPaymentTest extends FeatureTestCase
         $payment = Payment::create([
             'paymentable_type' => Order::class,
             'paymentable_id' => $order->id,
-            'payment_method_id' => $paymentMethod->id,
+            'provider' => $paymentMethod->provider,
             'transaction_id' => 'txn_12345',
             'amount' => 100.00,
             'status' => Payment::STATUS_PENDING,
@@ -679,7 +677,7 @@ class OrderPaymentTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
 
-        $paymentMethod = PaymentMethod::firstOrCreate(
+        $paymentMethod = PaymentProvider::firstOrCreate(
             ['provider' => 'paystack'],
             ['name' => 'Paystack', 'active' => true]
         );
@@ -687,7 +685,7 @@ class OrderPaymentTest extends FeatureTestCase
         $payment = Payment::create([
             'paymentable_type' => Order::class,
             'paymentable_id' => $order->id,
-            'payment_method_id' => $paymentMethod->id,
+            'provider' => $paymentMethod->provider,
             'transaction_id' => 'PAYSTACK_test_123',
             'amount' => 100.00,
             'status' => Payment::STATUS_PENDING,

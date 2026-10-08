@@ -3,9 +3,9 @@
 namespace Workbench\App\Http\Controllers;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Repository\InvoiceRepository;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
@@ -117,7 +117,7 @@ class PaymentController extends Controller
     public function showPaymentPage($token = null)
     {
         // Get available payment methods
-        $paymentMethods = PaymentMethod::toPublic();
+        $paymentMethods = PaymentProvider::toPublic();
 
         // Pass only the token to the view, order will be loaded via API
         return view('payment', compact('paymentMethods', 'token'));

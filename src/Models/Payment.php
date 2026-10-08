@@ -7,6 +7,7 @@ use Coderstm\Contracts\PaymentInterface;
 use Coderstm\Database\Factories\PaymentFactory;
 use Coderstm\Events\Shop\OrderRefunded;
 use Coderstm\Payment\PaymentMethodDisplay;
+use Coderstm\Services\PaymentProvider;
 use Coderstm\Traits\Core;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +22,7 @@ class Payment extends Model
         'uuid',
         'paymentable_type',
         'paymentable_id',
-        'payment_method_id',
+        'provider',
         'transaction_id',
         'amount',
         'currency',
@@ -48,10 +49,6 @@ class Payment extends Model
         'refund_amount' => 'decimal:2',
         'processed_at' => 'datetime',
         'metadata' => 'array',
-    ];
-
-    protected $with = [
-        'paymentMethod',
     ];
 
     /**
@@ -104,11 +101,6 @@ class Payment extends Model
     public function paymentable()
     {
         return $this->morphTo();
-    }
-
-    public function paymentMethod()
-    {
-        return $this->belongsTo(PaymentMethod::class);
     }
 
     /**
@@ -257,7 +249,7 @@ class Payment extends Model
         return static::updateOrCreate([
             'paymentable_type' => $order->getMorphClass(),
             'paymentable_id' => $order->id,
-            'payment_method_id' => $attributes['payment_method_id'] ?? null,
+            'provider' => $attributes['provider'] ?? null,
             'transaction_id' => $attributes['transaction_id'] ?? null,
         ], $attributes);
     }
@@ -265,10 +257,24 @@ class Payment extends Model
     protected function gatewayPaymentMethod(): Attribute
     {
         return Attribute::make(get: function () {
+            $label = $this->provider
+                ? (PaymentProvider::find($this->provider)['name'] ?? null)
+                : null;
+
+            $metadata = $this->metadata ?? [];
+
+            // No structured payment details captured yet; prefer the provider's
+            // configured name so templates show something meaningful.
+            if (empty($metadata['payment_method_type'])
+                && empty($metadata['card_brand'])
+                && empty($metadata['payment_method'])) {
+                return $label ?? 'Unknown';
+            }
+
             return PaymentMethodDisplay::format(
-                $this->paymentMethod?->provider,
-                $this->metadata ?? [],
-                $this->paymentMethod?->name,
+                $this->provider,
+                $metadata,
+                $label,
             );
         });
     }
@@ -285,9 +291,11 @@ class Payment extends Model
 
             // Payment method details (grouped)
             'payment_method' => [
-                'name' => $this->gateway_payment_method, // "Visa •••• 4242" or PaymentMethod name
-                'provider' => $this->paymentMethod?->provider ?? 'Unknown',
-                'provider_name' => $this->paymentMethod?->name ?? 'Unknown',
+                'name' => $this->gateway_payment_method, // "Visa •••• 4242" or provider label
+                'provider' => $this->provider ?? 'Unknown',
+                'provider_name' => $this->provider
+                    ? (PaymentProvider::find($this->provider)['name'] ?? $this->provider)
+                    : 'Unknown',
                 'type' => $this->metadata['payment_method_type'] ?? null,
                 'card_brand' => $this->metadata['card_brand'] ?? null,
                 'last_four' => $this->metadata['last_four'] ?? null,

@@ -4,15 +4,16 @@ namespace Coderstm\Providers;
 
 use Coderstm\Coderstm;
 use Coderstm\Commands;
+use Coderstm\Facades\Settings;
 use Coderstm\Http\Middleware;
-use Coderstm\Models\AppSetting;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Services\AdminNotification;
 use Coderstm\Services\BlogService;
 use Coderstm\Services\Currency;
 use Coderstm\Services\Guard;
 use Coderstm\Services\HookService;
 use Coderstm\Services\MaskSensitiveConfig;
+use Coderstm\Services\PaymentProvider;
+use Coderstm\Services\SettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\ResourceRegistrar;
@@ -53,6 +54,11 @@ class CoderstmServiceProvider extends ServiceProvider
         // Register Blog service and facade
         $this->app->singleton('blog', function ($app) {
             return new BlogService;
+        });
+
+        // Register Settings as JSON-backed service and facade
+        $this->app->scoped('settings', function () {
+            return new SettingsService;
         });
 
         // Register MaskSensitiveConfig as a singleton for direct usage (e.g. ThemeController)
@@ -143,18 +149,18 @@ class CoderstmServiceProvider extends ServiceProvider
     }
 
     /**
-     * Load config from databse.
+     * Load config from the JSON settings store.
      *
      * @return void
      */
     protected function loadConfigFromDatabase()
     {
         try {
-            // Load app config
-            AppSetting::syncConfig();
+            // Load settings from JSON into config
+            app('settings')->load();
 
-            // Load payment methods config
-            PaymentMethod::syncConfig();
+            // Load payment providers config
+            PaymentProvider::syncConfig();
         } catch (\Throwable $e) {
             report($e);
         }

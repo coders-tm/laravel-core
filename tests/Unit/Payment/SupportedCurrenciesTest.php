@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Payment;
 
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Processors\FlutterwaveProcessor;
 use Coderstm\Payment\Processors\KlarnaProcessor;
 use Coderstm\Payment\Processors\ManualProcessor;
@@ -13,55 +12,32 @@ use Coderstm\Payment\Processors\RazorpayProcessor;
 use Coderstm\Payment\Processors\StripeProcessor;
 use Coderstm\Payment\Processors\WalletProcessor;
 use Coderstm\Payment\Processors\XenditProcessor;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Coderstm\Services\PaymentProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\BaseTestCase;
 
 class SupportedCurrenciesTest extends BaseTestCase
 {
-    use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Seed payment methods
-        PaymentMethod::factory()->stripe()->create();
-        PaymentMethod::factory()->paypal()->create();
-        PaymentMethod::factory()->razorpay()->create();
-        PaymentMethod::factory()->manual()->create();
-        PaymentMethod::factory()->flutterwave()->create();
-        PaymentMethod::factory()->klarna()->create();
-
-        // Seed others explicitly with required credentials
-        PaymentMethod::factory()->create([
-            'provider' => PaymentMethod::XENDIT,
-            'name' => 'Xendit',
-            'credentials' => collect([
-                ['key' => 'PUBLIC_KEY', 'value' => 'xendit_public_key', 'publish' => true],
-                ['key' => 'SECRET_KEY', 'value' => 'xendit_secret_key', 'publish' => false],
-            ]),
-        ]);
-
-        PaymentMethod::factory()->create([
-            'provider' => PaymentMethod::PAYSTACK,
-            'name' => 'Paystack',
-            'credentials' => collect([
-                ['key' => 'PUBLIC_KEY', 'value' => 'paystack_public_key', 'publish' => true],
-                ['key' => 'SECRET_KEY', 'value' => 'paystack_secret_key', 'publish' => false],
-            ]),
-        ]);
-
-        PaymentMethod::factory()->create([
-            'provider' => PaymentMethod::MERCADOPAGO,
-            'name' => 'MercadoPago',
-            'credentials' => collect([
-                ['key' => 'PUBLIC_KEY', 'value' => 'mp_public_key', 'publish' => true],
-                ['key' => 'ACCESS_TOKEN', 'value' => 'mp_access_token', 'publish' => false],
-            ]),
-        ]);
-
-        PaymentMethod::factory()->create(['provider' => PaymentMethod::WALLET, 'name' => 'Wallet']);
+        // Supported currencies are defined per processor; ensure the providers
+        // are configured in the registry (no database records required).
+        foreach ([
+            PaymentProvider::STRIPE,
+            PaymentProvider::PAYPAL,
+            PaymentProvider::RAZORPAY,
+            PaymentProvider::MANUAL,
+            PaymentProvider::FLUTTERWAVE,
+            PaymentProvider::KLARNA,
+            PaymentProvider::XENDIT,
+            PaymentProvider::PAYSTACK,
+            PaymentProvider::MERCADOPAGO,
+            PaymentProvider::WALLET,
+        ] as $provider) {
+            PaymentProvider::add($provider, ['enabled' => true]);
+        }
     }
 
     #[Test]

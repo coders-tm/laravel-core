@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\User;
-use Coderstm\Models\AppSetting;
+use Coderstm\Facades\Settings;
 use Coderstm\Models\Tax;
 use Coderstm\Notifications\NewAdminNotification;
 use Database\Seeders\NotificationSeeder;
@@ -86,19 +86,14 @@ class HelpersTest extends FeatureTestCase
 
     public function test_company_address()
     {
-        AppSetting::updateOrInsert([
-            'key' => 'address',
-        ], [
-            'key' => 'address',
-            'options' => json_encode([
-                'company' => 'Company',
-                'line1' => 'Line 1',
-                'line2' => 'Line 2',
-                'city' => 'City',
-                'state' => 'State',
-                'postal_code' => '12345',
-                'country' => 'Country',
-            ]),
+        Settings::set('address', [
+            'company' => 'Company',
+            'line1' => 'Line 1',
+            'line2' => 'Line 2',
+            'city' => 'City',
+            'state' => 'State',
+            'postal_code' => '12345',
+            'country' => 'Country',
         ]);
 
         $this->assertEquals('Company, Line 1, Line 2, City, State, 12345, Country', company_address());
@@ -107,14 +102,9 @@ class HelpersTest extends FeatureTestCase
 
     public function test_opening_times()
     {
-        AppSetting::updateOrInsert([
-            'key' => 'opening-times',
-        ], [
-            'key' => 'opening-times',
-            'options' => json_encode([
-                ['name' => 'Monday'],
-                ['name' => 'Tuesday'],
-            ]),
+        Settings::set('opening-times', [
+            ['name' => 'Monday', 'open_at' => '06:00', 'close_at' => '21:00', 'is_closed' => false],
+            ['name' => 'Tuesday', 'open_at' => '06:00', 'close_at' => '21:00', 'is_closed' => false],
         ]);
 
         $this->assertCount(2, opening_times());
@@ -122,15 +112,15 @@ class HelpersTest extends FeatureTestCase
 
     public function test_settings()
     {
-        AppSetting::updateValue('config', ['name' => 'value']);
+        Settings::set('config', ['name' => 'value']);
         $this->assertEquals('value', settings('config.name'));
     }
 
     public function test_app_settings()
     {
-        $settings = AppSetting::updateValue('foo', ['bar' => 'baz']);
+        Settings::set('foo', ['bar' => 'baz']);
 
-        $this->assertEquals($settings, settings('foo'));
+        $this->assertEquals(['bar' => 'baz'], settings('foo'));
     }
 
     public function test_admin_notify()

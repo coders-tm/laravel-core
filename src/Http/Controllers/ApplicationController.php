@@ -3,10 +3,10 @@
 namespace Coderstm\Http\Controllers;
 
 use Coderstm\Coderstm;
+use Coderstm\Facades\Settings;
 use Coderstm\Mail\TestEmail;
-use Coderstm\Models\AppSetting;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Task;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -58,7 +58,7 @@ class ApplicationController extends Controller
         if ($request->filled('includes')) {
             foreach ($request->includes ?? [] as $item) {
                 if ($item === 'payment-methods') {
-                    $response[$item] = PaymentMethod::toPublic();
+                    $response[$item] = PaymentProvider::toPublic();
                 } else {
                     $response[$item] = settings($item);
                 }
@@ -74,7 +74,7 @@ class ApplicationController extends Controller
 
     public function paymentMethods()
     {
-        return response()->json(PaymentMethod::toPublic(), 200);
+        return response()->json(PaymentProvider::toPublic(), 200);
     }
 
     public function updateSettings(Request $request)
@@ -86,7 +86,9 @@ class ApplicationController extends Controller
 
         $this->validate($request, $rules);
 
-        $options = AppSetting::updateValue($request->key, $request->options ?? [], true);
+        Settings::set($request->key, $request->options ?? []);
+
+        $options = Settings::get($request->key, []);
 
         // Clear the cache for the specific key
         $cacheKey = "app_config_{$request->key}";

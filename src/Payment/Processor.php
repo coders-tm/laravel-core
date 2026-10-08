@@ -3,7 +3,6 @@
 namespace Coderstm\Payment;
 
 use Coderstm\Contracts\PaymentProcessorInterface;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Processors\FlutterwaveProcessor;
 use Coderstm\Payment\Processors\KlarnaProcessor;
 use Coderstm\Payment\Processors\ManualProcessor;
@@ -80,9 +79,7 @@ class Processor
         }
 
         try {
-            $paymentMethod = PaymentMethod::byProvider($provider);
             $processor = self::make($provider);
-            $processor->setPaymentMethod($paymentMethod);
 
             return $processor->handleSuccessCallback($request);
         } catch (\Throwable $e) {
@@ -104,9 +101,7 @@ class Processor
         }
 
         try {
-            $paymentMethod = PaymentMethod::byProvider($provider);
             $processor = self::make($provider);
-            $processor->setPaymentMethod($paymentMethod);
 
             return $processor->handleCancelCallback($request);
         } catch (\Throwable $e) {

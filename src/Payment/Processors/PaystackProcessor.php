@@ -5,12 +5,12 @@ namespace Coderstm\Payment\Processors;
 use Coderstm\Coderstm;
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\CallbackResult;
 use Coderstm\Payment\Mappers\PaystackPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
 use Coderstm\Payment\RefundResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -20,7 +20,7 @@ class PaystackProcessor extends AbstractPaymentProcessor implements PaymentProce
 
     public function getProvider(): string
     {
-        return PaymentMethod::PAYSTACK;
+        return PaymentProvider::PAYSTACK;
     }
 
     public function supportedCurrencies(): array
@@ -95,7 +95,7 @@ class PaystackProcessor extends AbstractPaymentProcessor implements PaymentProce
             }
 
             // Update Payment
-            $payment->updateFromPaymentData(new PaystackPayment($data, $this->paymentMethod));
+            $payment->updateFromPaymentData(new PaystackPayment($data, $this->getProvider()));
 
             return CallbackResult::success(
                 message: 'Payment completed successfully!',
@@ -148,7 +148,7 @@ class PaystackProcessor extends AbstractPaymentProcessor implements PaymentProce
         $payment = Payment::create([
             'paymentable_type' => $payable->getSource()->getMorphClass(),
             'paymentable_id' => $payable->getSourceId(),
-            'payment_method_id' => $this->getPaymentMethodId(),
+            'provider' => $this->getProvider(),
             'transaction_id' => 'PAYSTACK_'.$payable->getReferenceId().'_'.time(),
             'amount' => $amount,
             'status' => Payment::STATUS_PENDING,

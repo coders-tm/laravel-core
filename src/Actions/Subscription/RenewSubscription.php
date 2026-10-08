@@ -6,9 +6,9 @@ use Carbon\Carbon;
 use Coderstm\Contracts\SubscriptionStatus;
 use Coderstm\Events\SubscriptionExpired;
 use Coderstm\Events\SubscriptionInvoiced;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Subscription;
 use Coderstm\Notifications\SubscriptionExpiredNotification;
+use Coderstm\Services\PaymentProvider;
 use Coderstm\Services\Period;
 
 class RenewSubscription
@@ -191,10 +191,10 @@ class RenewSubscription
             ]
         );
 
-        $walletPaymentMethod = PaymentMethod::where('provider', PaymentMethod::WALLET)->first();
+        $walletEnabled = PaymentProvider::has(PaymentProvider::WALLET);
 
-        if ($walletPaymentMethod) {
-            $invoice->markAsPaid($walletPaymentMethod->id, [
+        if ($walletEnabled) {
+            $invoice->markAsPaid(PaymentProvider::WALLET, [
                 'id' => $transaction->id,
                 'amount' => $amount,
                 'status' => 'succeeded',

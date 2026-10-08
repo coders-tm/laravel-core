@@ -4,11 +4,11 @@ namespace Coderstm\Http\Controllers;
 
 use Coderstm\Coderstm;
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentRedirect;
 use Coderstm\Payment\Processor;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -32,9 +32,7 @@ class PaymentController extends Controller
         $orderData = $order->toArray();
 
         // Get supported payment methods for the currency
-        $paymentMethods = PaymentMethod::enabled()
-            ->orderBy('order')
-            ->get()
+        $paymentMethods = PaymentProvider::toPublic()
             ->pluck('provider')
             ->values();
 
@@ -51,13 +49,12 @@ class PaymentController extends Controller
     {
         $request->validate([
             'token' => 'required|string|exists:'.Coderstm::$orderModel.',key',
-            'provider' => 'required|integer|exists:'.PaymentMethod::class.',id',
+            'provider' => 'required|string',
             'return_url' => 'nullable|string',
         ]);
 
         try {
             $order = Coderstm::$orderModel::where('key', $request->token)->firstOrFail();
-            $paymentMethod = PaymentMethod::findOrFail($request->provider);
 
             // Check if order is already paid
             if ($order->payment_status === 'paid') {
@@ -67,7 +64,16 @@ class PaymentController extends Controller
                 ], 422);
             }
 
-            $provider = $paymentMethod->integration_via ?? $paymentMethod->provider;
+            $config = PaymentProvider::find($request->provider);
+
+            if (! $config) {
+                return response()->json([
+                    'message' => 'Payment provider not found or disabled',
+                    'provider' => $request->provider,
+                ], 422);
+            }
+
+            $provider = $config['integration_via'] ?? $config['provider'];
 
             // Check if provider is supported
             if (! Processor::isSupported($provider)) {
@@ -79,9 +85,6 @@ class PaymentController extends Controller
 
             // Create processor using factory
             $processor = Processor::make($provider);
-
-            // Set the payment method on the processor
-            $processor->setPaymentMethod($paymentMethod);
 
             // Create Payable from order
             $payable = Payable::fromOrder($order);
@@ -104,14 +107,12 @@ class PaymentController extends Controller
     {
         $request->validate([
             'token' => 'required|string|exists:'.Coderstm::$orderModel.',key',
-            'provider' => 'required|integer|exists:'.PaymentMethod::class.',id',
+            'provider' => 'required|string',
         ]);
 
         try {
             /** @var Order $order */
             $order = Coderstm::$orderModel::where('key', $request->token)->firstOrFail();
-            $paymentMethod = PaymentMethod::findOrFail($request->provider);
-            $provider = $paymentMethod->integration_via ?? $paymentMethod->provider;
 
             // Check if order is already paid
             if ($order->payment_status === 'paid') {
@@ -123,6 +124,17 @@ class PaymentController extends Controller
                 ]);
             }
 
+            $config = PaymentProvider::find($request->provider);
+
+            if (! $config) {
+                return response()->json([
+                    'message' => 'Payment provider not found or disabled',
+                    'provider' => $request->provider,
+                ], 422);
+            }
+
+            $provider = $config['integration_via'] ?? $config['provider'];
+
             // Check if provider is supported
             if (! Processor::isSupported($provider)) {
                 return response()->json([
@@ -133,9 +145,6 @@ class PaymentController extends Controller
 
             // Create processor using factory
             $processor = Processor::make($provider);
-
-            // Set the payment method on the processor
-            $processor->setPaymentMethod($paymentMethod);
 
             // Create Payable from order
             $payable = Payable::fromOrder($order);

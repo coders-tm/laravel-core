@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use Coderstm\Exceptions\PaymentException;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Subscription\Plan;
 use Coderstm\Models\User;
@@ -11,6 +10,7 @@ use Coderstm\Models\WalletBalance;
 use Coderstm\Models\WalletTransaction;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\Processor;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,7 +20,7 @@ class WalletTest extends TestCase
 {
     protected $user;
 
-    protected PaymentMethod $walletPaymentMethod;
+    protected $walletPaymentMethod;
 
     protected function setUp(): void
     {
@@ -36,8 +36,8 @@ class WalletTest extends TestCase
         );
 
         // Create wallet payment method
-        $this->walletPaymentMethod = PaymentMethod::firstOrCreate(
-            ['provider' => PaymentMethod::WALLET],
+        $this->walletPaymentMethod = PaymentProvider::firstOrCreate(
+            ['provider' => PaymentProvider::WALLET],
             [
                 'name' => 'Wallet Balance',
                 'active' => true,
@@ -122,7 +122,7 @@ class WalletTest extends TestCase
             'amount' => 100.00,
             'currency' => 'usd',
             'status' => 'completed', // Payment::STATUS_COMPLETED
-            'payment_method_id' => $this->walletPaymentMethod->id,
+            'provider' => $this->walletPaymentMethod->provider,
         ]);
 
         // Reload order to get updated paid_total (now a real column, auto-updated by Payment observer)
@@ -229,7 +229,6 @@ class WalletTest extends TestCase
         );
 
         $processor = Processor::make('wallet');
-        $processor->setPaymentMethod($this->walletPaymentMethod);
 
         $payable = Payable::make([
             'grand_total' => 50.00,
@@ -255,7 +254,6 @@ class WalletTest extends TestCase
         $this->user->creditWallet(100.00, 'test', 'Initial balance');
 
         $processor = Processor::make('wallet');
-        $processor->setPaymentMethod($this->walletPaymentMethod);
 
         $order = Order::factory()->create([
             'customer_id' => $this->user->id,
@@ -280,7 +278,6 @@ class WalletTest extends TestCase
         $this->user->creditWallet(30.00, 'test', 'Initial balance');
 
         $processor = Processor::make('wallet');
-        $processor->setPaymentMethod($this->walletPaymentMethod);
 
         $payable = Payable::make([
             'grand_total' => 50.00,
@@ -339,7 +336,7 @@ class WalletTest extends TestCase
         $order->payments()->create([
             'amount' => 100.00,
             'status' => 'completed', // Payment::STATUS_COMPLETED
-            'payment_method_id' => $this->walletPaymentMethod->id,
+            'provider' => $this->walletPaymentMethod->provider,
         ]);
 
         // Reload order to get updated paid_total (auto-updated by Payment observer)

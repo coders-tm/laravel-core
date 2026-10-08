@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Payment;
 
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\PaystackPayment;
 use Coderstm\Payment\Payable;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -13,7 +13,7 @@ class PaystackProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -25,7 +25,7 @@ class PaystackProcessorTest extends FeatureTestCase
         }
 
         // Get Paystack payment method WITHOUT enabled filter (direct query)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::PAYSTACK);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::PAYSTACK);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('Paystack payment method not found. Run seeders first.');
@@ -33,7 +33,7 @@ class PaystackProcessorTest extends FeatureTestCase
 
         // Enable programmatically for testing
         $paymentMethod->update(['active' => true, 'test_mode' => true]);
-        PaymentMethod::updateProviderCache(PaymentMethod::PAYSTACK);
+        PaymentProvider::updateProviderCache(PaymentProvider::PAYSTACK);
 
         $this->paymentMethod = $paymentMethod;
     }
@@ -65,8 +65,7 @@ class PaystackProcessorTest extends FeatureTestCase
             'grand_total' => 10000.00,
         ]);
         $payment = new PaystackPayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -98,8 +97,7 @@ class PaystackProcessorTest extends FeatureTestCase
             'grand_total' => 500.00,
         ]);
         $payment = new PaystackPayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -129,8 +127,7 @@ class PaystackProcessorTest extends FeatureTestCase
             'grand_total' => 2000.00,
         ]);
         $payment = new PaystackPayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -160,8 +157,7 @@ class PaystackProcessorTest extends FeatureTestCase
             'grand_total' => 15000.00,
         ]);
         $payment = new PaystackPayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -187,8 +183,7 @@ class PaystackProcessorTest extends FeatureTestCase
             'grand_total' => 1000.00,
         ]);
         $payment = new PaystackPayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();

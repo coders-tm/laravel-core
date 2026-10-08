@@ -68,9 +68,7 @@ Route::middleware(['auth:sanctum', 'guard:admins'])->group(function () {
         Route::get('stats', 'stats')->name('stats');
         Route::post('test-mail-config', 'testMailConfig')->name('test-mail-config');
         Route::get('settings/{key}', 'getSettings')->name('get-settings');
-        Route::middleware('can:update,Coderstm\Models\AppSetting')->group(function () {
-            Route::post('settings', 'updateSettings')->name('update-settings');
-        });
+        Route::post('settings', 'updateSettings')->name('update-settings');
     });
 
     // Tasks
@@ -107,16 +105,8 @@ Route::middleware(['auth:sanctum', 'guard:admins'])->group(function () {
     Route::post('logs/{log}/reply', [Coderstm\LogController::class, 'reply'])->name('logs.reply');
     Route::apiResource('logs', Coderstm\LogController::class)->only(['show', 'update', 'destroy']);
 
-    // App Payment Methods
-    Route::group([
-        'controller' => Coderstm\PaymentMethodController::class,
-        'as' => 'payment-methods.',
-        'prefix' => 'payment-methods',
-    ], function () {
-        Route::post('{payment_method}/disable', 'disable')->name('disable');
-        Route::post('{payment_method}/enable', 'enable')->name('enable');
-    });
-    Route::apiResource('payment-methods', Coderstm\PaymentMethodController::class)->only(['index', 'store', 'show', 'update']);
+    // App Payment Methods (read-only; providers are config-driven)
+    Route::apiResource('payment-methods', Coderstm\PaymentMethodController::class)->only(['index', 'show']);
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {

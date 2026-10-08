@@ -6,11 +6,10 @@ use App\Models\User;
 use Coderstm\Contracts\SubscriptionStatus;
 use Coderstm\Models\Coupon;
 use Coderstm\Models\Notification;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Subscription;
 use Coderstm\Models\Subscription\Plan;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
-use Database\Seeders\PaymentMethodSeeder;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -20,11 +19,13 @@ class SubscriptionTest extends FeatureTestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->seed(PaymentMethodSeeder::class);
         $this->seed(NotificationSeeder::class);
 
-        $paymentMethod = PaymentMethod::first();
+        $paymentMethod = PaymentProvider::create([
+            'provider' => PaymentProvider::MANUAL,
+            'name' => 'Manual Payment',
+            'enabled' => true,
+        ]);
         config(['stripe.id' => $paymentMethod->id]);
     }
 

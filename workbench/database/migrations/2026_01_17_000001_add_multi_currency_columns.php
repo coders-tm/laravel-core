@@ -16,12 +16,6 @@ return new class extends Migration
                 $table->string('currency')->nullable()->after('is_active')->default('USD');
             });
         }
-
-        if (! Schema::hasColumn('payment_methods', 'supported_currencies')) {
-            Schema::table('payment_methods', function (Blueprint $table) {
-                $table->json('supported_currencies')->nullable()->after('methods');
-            });
-        }
     }
 
     /**

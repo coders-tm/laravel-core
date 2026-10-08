@@ -3,7 +3,7 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
+use Coderstm\Services\PaymentProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -12,14 +12,14 @@ class PaymentGatewayMethodAccessorTest extends TestCase
     #[Test]
     public function it_rebuilds_the_display_string_from_metadata_instead_of_the_stored_string()
     {
-        $method = PaymentMethod::create([
+        $method = PaymentProvider::create([
             'name' => 'Stripe',
-            'provider' => PaymentMethod::STRIPE,
+            'provider' => PaymentProvider::STRIPE,
             'active' => true,
         ]);
 
         $payment = Payment::create([
-            'payment_method_id' => $method->id,
+            'provider' => $method->provider,
             'transaction_id' => 'txn_rebuild_1',
             'amount' => 100,
             'status' => Payment::STATUS_COMPLETED,
@@ -37,14 +37,14 @@ class PaymentGatewayMethodAccessorTest extends TestCase
     #[Test]
     public function it_falls_back_to_the_legacy_stored_string_for_unknown_providers()
     {
-        $method = PaymentMethod::create([
+        $method = PaymentProvider::create([
             'name' => 'Wallet',
-            'provider' => PaymentMethod::WALLET,
+            'provider' => PaymentProvider::WALLET,
             'active' => true,
         ]);
 
         $payment = Payment::create([
-            'payment_method_id' => $method->id,
+            'provider' => $method->provider,
             'transaction_id' => 'txn_rebuild_2',
             'amount' => 100,
             'status' => Payment::STATUS_COMPLETED,
@@ -59,14 +59,14 @@ class PaymentGatewayMethodAccessorTest extends TestCase
     #[Test]
     public function it_falls_back_to_the_payment_method_name_when_metadata_is_empty()
     {
-        $method = PaymentMethod::create([
+        $method = PaymentProvider::create([
             'name' => 'My Wallet',
-            'provider' => PaymentMethod::WALLET,
+            'provider' => PaymentProvider::WALLET,
             'active' => true,
         ]);
 
         $payment = Payment::create([
-            'payment_method_id' => $method->id,
+            'provider' => $method->provider,
             'transaction_id' => 'txn_rebuild_3',
             'amount' => 100,
             'status' => Payment::STATUS_COMPLETED,

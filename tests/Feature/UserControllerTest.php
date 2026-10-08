@@ -6,10 +6,10 @@ use App\Models\Admin;
 use App\Models\User;
 use Coderstm\Models\Coupon;
 use Coderstm\Models\File;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Subscription;
 use Coderstm\Models\Subscription\Feature;
 use Coderstm\Models\Subscription\Plan;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -183,7 +183,7 @@ class UserControllerTest extends FeatureTestCase
         ]);
 
         // Create payment method directly instead of using factory
-        $paymentMethod = PaymentMethod::create([
+        $paymentMethod = PaymentProvider::create([
             'name' => 'test-payment',
             'label' => 'Test Payment Method',
             'provider' => 'stripe',
@@ -286,7 +286,7 @@ class UserControllerTest extends FeatureTestCase
         ]);
 
         // Create payment method directly instead of using factory
-        $paymentMethod = PaymentMethod::create([
+        $paymentMethod = PaymentProvider::create([
             'name' => 'test-payment-coupon',
             'label' => 'Test Payment Method',
             'provider' => 'stripe',
@@ -646,7 +646,8 @@ class UserControllerTest extends FeatureTestCase
             'trial_days' => 0,
         ]);
 
-        $paymentMethod = PaymentMethod::factory()->active()->create();
+        PaymentProvider::add(PaymentProvider::MANUAL, ['name' => 'Manual Payment', 'enabled' => true]);
+        PaymentProvider::applyProviderConfig(PaymentProvider::MANUAL);
 
         $user = User::factory()->create();
 
@@ -657,7 +658,7 @@ class UserControllerTest extends FeatureTestCase
         ]);
 
         $response = $this->postJson(route('users.mark-as-paid', $user->id), [
-            'payment_method' => $paymentMethod->id,
+            'payment_method' => PaymentProvider::MANUAL,
         ]);
 
         $response->assertStatus(200)

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\User;
+use Coderstm\Services\PaymentProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -12,7 +12,7 @@ class OrderTotalsTest extends TestCase
 {
     protected $user;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -20,7 +20,7 @@ class OrderTotalsTest extends TestCase
 
         $this->user = User::factory()->create();
 
-        $this->paymentMethod = PaymentMethod::firstOrCreate(
+        $this->paymentMethod = PaymentProvider::firstOrCreate(
             ['provider' => 'manual'],
             [
                 'name' => 'Manual Payment',
@@ -43,7 +43,7 @@ class OrderTotalsTest extends TestCase
         $order->payments()->create([
             'amount' => 50.00,
             'status' => 'completed',
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
         ]);
 
         // Check that paid_total was auto-updated
@@ -53,7 +53,7 @@ class OrderTotalsTest extends TestCase
         $order->payments()->create([
             'amount' => 25.00,
             'status' => 'completed',
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
         ]);
 
         // Check total is sum of all payments
@@ -72,7 +72,7 @@ class OrderTotalsTest extends TestCase
         $order->payments()->create([
             'amount' => 100.00,
             'status' => 'completed',
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
         ]);
 
         $this->assertEquals(0.00, $order->fresh()->refund_total);
@@ -108,7 +108,7 @@ class OrderTotalsTest extends TestCase
         $order->payments()->create([
             'amount' => 100.00,
             'status' => 'completed',
-            'payment_method_id' => $this->paymentMethod->id,
+            'provider' => $this->paymentMethod->provider,
         ]);
 
         $order = $order->fresh();

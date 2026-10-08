@@ -3,12 +3,12 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\FlutterwavePayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\Processors\FlutterwaveProcessor;
 use Coderstm\Services\Payment\FlutterwaveClient;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -17,14 +17,14 @@ class FlutterwaveProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         // Get Flutterwave payment method created by seeder (don't filter by enabled status)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::FLUTTERWAVE);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::FLUTTERWAVE);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('Flutterwave payment method not found. Run seeders first.');
@@ -40,7 +40,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
                 ['key' => 'ENCRYPTION_KEY', 'value' => env('FLUTTERWAVE_ENCRYPTION_KEY', 'FLWSECK_TEST-ENCR123'), 'publish' => false],
             ]),
         ]);
-        PaymentMethod::updateProviderCache(PaymentMethod::FLUTTERWAVE);
+        PaymentProvider::updateProviderCache(PaymentProvider::FLUTTERWAVE);
 
         $this->paymentMethod = $paymentMethod;
     }
@@ -91,7 +91,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
     #[Test]
     public function it_includes_flutterwave_in_public_payment_methods()
     {
-        $publicMethods = PaymentMethod::toPublic();
+        $publicMethods = PaymentProvider::toPublic();
 
         $flutterwaveMethod = $publicMethods->firstWhere('provider', 'flutterwave');
 
@@ -111,17 +111,17 @@ class FlutterwaveProcessorTest extends FeatureTestCase
     {
         // Disable
         $this->paymentMethod->update(['active' => false]);
-        PaymentMethod::updateProviderCache(PaymentMethod::FLUTTERWAVE);
+        PaymentProvider::updateProviderCache(PaymentProvider::FLUTTERWAVE);
 
-        $this->assertFalse(PaymentMethod::has('flutterwave'));
-        $this->assertNull(PaymentMethod::flutterwave());
+        $this->assertFalse(PaymentProvider::has('flutterwave'));
+        $this->assertNull(PaymentProvider::flutterwave());
 
         // Enable
         $this->paymentMethod->update(['active' => true]);
-        PaymentMethod::updateProviderCache(PaymentMethod::FLUTTERWAVE);
+        PaymentProvider::updateProviderCache(PaymentProvider::FLUTTERWAVE);
 
-        $this->assertTrue(PaymentMethod::has('flutterwave'));
-        $this->assertNotNull(PaymentMethod::flutterwave());
+        $this->assertTrue(PaymentProvider::has('flutterwave'));
+        $this->assertNotNull(PaymentProvider::flutterwave());
     }
 
     #[Test]
@@ -170,8 +170,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
             'grand_total' => 10.00,
         ]);
         $payment = new FlutterwavePayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -203,8 +202,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
             'grand_total' => 5.00,
         ]);
         $payment = new FlutterwavePayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -231,8 +229,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
             'grand_total' => 20.00,
         ]);
         $payment = new FlutterwavePayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();
@@ -262,8 +259,7 @@ class FlutterwaveProcessorTest extends FeatureTestCase
             'grand_total' => 50.00,
         ]);
         $payment = new FlutterwavePayment(
-            $transaction,
-            $this->paymentMethod
+            $transaction
         );
 
         $metadata = $payment->getMetadata();

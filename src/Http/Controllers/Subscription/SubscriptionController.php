@@ -193,7 +193,7 @@ class SubscriptionController extends Controller
     public function pay(Request $request, $id)
     {
         $request->validate([
-            'payment_method' => 'required|exists:payment_methods,id',
+            'payment_method' => 'required|string',
         ]);
 
         /** @var Subscription $subscription */
@@ -249,7 +249,7 @@ class SubscriptionController extends Controller
             'promotion_code' => 'nullable|string',
             'force' => 'sometimes|boolean',
             'mark_as_paid' => 'sometimes|boolean',
-            'payment_method' => 'nullable|integer',
+            'payment_method' => 'nullable|string',
             'generate_invoice' => 'sometimes|boolean',
             'reset_feature' => 'sometimes|boolean',
         ]);
@@ -297,7 +297,7 @@ class SubscriptionController extends Controller
             'promotion_code' => 'nullable|string',
             'force' => 'sometimes|boolean',
             'mark_as_paid' => 'sometimes|boolean',
-            'payment_method' => 'nullable|integer',
+            'payment_method' => 'nullable|string',
             'generate_invoice' => 'sometimes|boolean',
             'reset_feature' => 'sometimes|boolean',
         ]);

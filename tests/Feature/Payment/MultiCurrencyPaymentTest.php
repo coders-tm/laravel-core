@@ -4,10 +4,10 @@ namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
 use Coderstm\Facades\Currency;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Models\Shop\Order;
 use Coderstm\Models\User;
+use Coderstm\Services\PaymentProvider;
 use Database\Seeders\NotificationSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
@@ -18,7 +18,7 @@ class MultiCurrencyPaymentTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected ?PaymentMethod $paymentMethod = null;
+    protected $paymentMethod = null;
 
     protected $order;
 
@@ -37,9 +37,9 @@ class MultiCurrencyPaymentTest extends FeatureTestCase
         Currency::set('USD', 1.0);
 
         // Get or Create Stripe payment method
-        $this->paymentMethod = PaymentMethod::byProvider(PaymentMethod::STRIPE) ?? PaymentMethod::create([
+        $this->paymentMethod = PaymentProvider::byProvider(PaymentProvider::STRIPE) ?? PaymentProvider::create([
             'name' => 'Stripe',
-            'provider' => PaymentMethod::STRIPE,
+            'provider' => PaymentProvider::STRIPE,
             'active' => true,
             'credentials' => [
                 ['key' => 'API_KEY', 'value' => 'pk_test_123'],
@@ -52,7 +52,7 @@ class MultiCurrencyPaymentTest extends FeatureTestCase
         $this->paymentMethod->update([
             'active' => true,
         ]);
-        PaymentMethod::updateProviderCache(PaymentMethod::STRIPE);
+        PaymentProvider::updateProviderCache(PaymentProvider::STRIPE);
 
         // Ensure Stripe is enabled in config
         Config::set('stripe.enabled', true);

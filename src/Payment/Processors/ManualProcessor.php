@@ -4,9 +4,9 @@ namespace Coderstm\Payment\Processors;
 
 use Coderstm\Contracts\PaymentProcessorInterface;
 use Coderstm\Exceptions\PaymentException;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\PaymentResult;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Http\Request;
 
 class ManualProcessor extends AbstractPaymentProcessor implements PaymentProcessorInterface
@@ -15,7 +15,7 @@ class ManualProcessor extends AbstractPaymentProcessor implements PaymentProcess
 
     public function getProvider(): string
     {
-        return PaymentMethod::MANUAL;
+        return PaymentProvider::MANUAL;
     }
 
     public function supportedCurrencies(): array

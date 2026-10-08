@@ -5,9 +5,9 @@ namespace Coderstm\Contracts;
 interface PaymentInterface
 {
     /**
-     * Get the payment method ID
+     * Get the payment provider slug
      */
-    public function getPaymentMethodId(): int;
+    public function getProvider(): string;
 
     /**
      * Get the transaction ID

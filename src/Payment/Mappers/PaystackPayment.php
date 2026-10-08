@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
@@ -15,7 +14,7 @@ class PaystackPayment extends AbstractPayment
      * @param  object|array  $response  Paystack transaction or payment response
      * @param  PaymentMethod  $paymentMethod  Payment method (required)
      */
-    public function __construct($response, PaymentMethod $paymentMethod)
+    public function __construct($response, ?string $provider = null)
     {
         // Convert to array if object
         if (is_object($response)) {
@@ -23,7 +22,7 @@ class PaystackPayment extends AbstractPayment
         }
 
         // Set payment method
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         $transactionData = $response['data'] ?? $response;
         $this->transactionId = $transactionData['reference'] ?? uniqid('paystack_');
@@ -90,7 +89,7 @@ class PaystackPayment extends AbstractPayment
         }
 
         // Build display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

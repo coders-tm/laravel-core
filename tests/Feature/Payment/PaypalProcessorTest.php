@@ -3,11 +3,11 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\Mappers\PayPalPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Payment\Processor;
 use Coderstm\Payment\Processors\PaypalProcessor;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Srmklive\PayPal\Services\PayPal;
@@ -17,7 +17,7 @@ class PaypalProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -29,7 +29,7 @@ class PaypalProcessorTest extends FeatureTestCase
         }
 
         // Get PayPal payment method created by seeder (don't filter by enabled status)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::PAYPAL);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::PAYPAL);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('PayPal payment method not found. Run seeders first.');
@@ -37,7 +37,7 @@ class PaypalProcessorTest extends FeatureTestCase
 
         // Enable the payment method for testing
         $paymentMethod->update(['active' => true, 'test_mode' => true]);
-        PaymentMethod::updateProviderCache(PaymentMethod::PAYPAL);
+        PaymentProvider::updateProviderCache(PaymentProvider::PAYPAL);
 
         $this->paymentMethod = $paymentMethod;
     }
@@ -71,7 +71,7 @@ class PaypalProcessorTest extends FeatureTestCase
     public function it_configures_live_mode_for_production()
     {
         $this->paymentMethod->update(['test_mode' => false]);
-        PaymentMethod::updateProviderCache(PaymentMethod::PAYPAL);
+        PaymentProvider::updateProviderCache(PaymentProvider::PAYPAL);
 
         $this->assertEquals('live', config('paypal.mode'));
     }
@@ -79,7 +79,7 @@ class PaypalProcessorTest extends FeatureTestCase
     #[Test]
     public function it_finds_paypal_payment_method()
     {
-        $found = PaymentMethod::findProvider('paypal');
+        $found = PaymentProvider::findProvider('paypal');
 
         $this->assertNotNull($found);
         $this->assertEquals($this->paymentMethod->id, $found->id);
@@ -89,13 +89,13 @@ class PaypalProcessorTest extends FeatureTestCase
     #[Test]
     public function it_checks_if_paypal_provider_exists()
     {
-        $this->assertTrue(PaymentMethod::has('paypal'));
+        $this->assertTrue(PaymentProvider::has('paypal'));
     }
 
     #[Test]
     public function it_retrieves_paypal_via_static_method()
     {
-        $paypal = PaymentMethod::paypal();
+        $paypal = PaymentProvider::paypal();
 
         $this->assertNotNull($paypal);
         $this->assertEquals($this->paymentMethod->id, $paypal->id);
@@ -135,7 +135,7 @@ class PaypalProcessorTest extends FeatureTestCase
     #[Test]
     public function it_includes_paypal_in_public_payment_methods()
     {
-        $publicMethods = PaymentMethod::toPublic();
+        $publicMethods = PaymentProvider::toPublic();
 
         $paypalMethod = $publicMethods->firstWhere('provider', 'paypal');
 
@@ -213,8 +213,7 @@ class PaypalProcessorTest extends FeatureTestCase
             'grand_total' => 100.00,
         ]);
         $payment = new PayPalPayment(
-            $capture,
-            $this->paymentMethod
+            $capture
         );
 
         $metadata = $payment->getMetadata();
@@ -246,8 +245,7 @@ class PaypalProcessorTest extends FeatureTestCase
             'grand_total' => 50.00,
         ]);
         $payment = new PayPalPayment(
-            $capture,
-            $this->paymentMethod
+            $capture
         );
 
         $metadata = $payment->getMetadata();
@@ -278,8 +276,7 @@ class PaypalProcessorTest extends FeatureTestCase
             'grand_total' => 25.00,
         ]);
         $payment = new PayPalPayment(
-            $capture,
-            $this->paymentMethod
+            $capture
         );
 
         $metadata = $payment->getMetadata();

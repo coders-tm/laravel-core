@@ -2,7 +2,7 @@
 
 namespace Coderstm\Payment;
 
-use Coderstm\Models\PaymentMethod;
+use Coderstm\Services\PaymentProvider;
 
 /**
  * Single source of truth for building the human-readable payment method
@@ -16,23 +16,22 @@ class PaymentMethodDisplay
     /**
      * Build the human-readable payment method display string.
      *
-     * @param  string|null  $provider  Payment provider constant (e.g. PaymentMethod::STRIPE)
+     * @param  string|null  $provider  Payment provider slug (e.g. PaymentProvider::STRIPE)
      * @param  array  $metadata  Structured payment metadata
-     * @param  string|null  $fallback  Final fallback when nothing can be rebuilt
      */
-    public static function format(?string $provider, array $metadata, ?string $fallback = null): string
+    public static function format(?string $provider, array $metadata): string
     {
         $display = match ($provider) {
-            PaymentMethod::STRIPE => static::stripe($metadata),
-            PaymentMethod::PAYU => static::payu($metadata),
-            PaymentMethod::RAZORPAY => static::razorpay($metadata),
-            PaymentMethod::PAYSTACK => static::paystack($metadata),
-            PaymentMethod::PAYPAL => static::paypal($metadata),
-            PaymentMethod::XENDIT => static::xendit($metadata),
-            PaymentMethod::KLARNA => static::klarna($metadata),
-            PaymentMethod::MERCADOPAGO => static::mercadoPago($metadata),
-            PaymentMethod::FLUTTERWAVE => static::flutterwave($metadata),
-            PaymentMethod::MANUAL => static::manual($metadata),
+            PaymentProvider::STRIPE => static::stripe($metadata),
+            PaymentProvider::PAYU => static::payu($metadata),
+            PaymentProvider::RAZORPAY => static::razorpay($metadata),
+            PaymentProvider::PAYSTACK => static::paystack($metadata),
+            PaymentProvider::PAYPAL => static::paypal($metadata),
+            PaymentProvider::XENDIT => static::xendit($metadata),
+            PaymentProvider::KLARNA => static::klarna($metadata),
+            PaymentProvider::MERCADOPAGO => static::mercadoPago($metadata),
+            PaymentProvider::FLUTTERWAVE => static::flutterwave($metadata),
+            PaymentProvider::MANUAL => static::manual($metadata),
             default => static::generic($metadata),
         };
 
@@ -40,8 +39,8 @@ class PaymentMethodDisplay
         // is insufficient to rebuild a display string.
         return $display
             ?? ($metadata['payment_method'] ?? null)
-            ?? $fallback
-            ?? 'Unknown';
+            ?? $provider
+            ?? __('Unknown');
     }
 
     protected static function stripe(array $m): ?string

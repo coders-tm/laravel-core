@@ -3,7 +3,6 @@
 namespace Coderstm\Payment\Mappers;
 
 use Coderstm\Models\Payment;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Payment\PaymentMethodDisplay;
 use DateTime;
 
@@ -17,9 +16,9 @@ class PayuPayment extends AbstractPayment
 
     public ?string $vpa = null;
 
-    public function __construct(array $response, PaymentMethod $paymentMethod)
+    public function __construct(array $response, ?string $provider = null)
     {
-        $this->paymentMethod = $paymentMethod;
+        $this->paymentMethod = $provider;
 
         $this->transactionId = $response['mihpayid'] ?? $response['txnid'] ?? '';
         $this->amount = (float) ($response['amount'] ?? 0);
@@ -32,7 +31,6 @@ class PayuPayment extends AbstractPayment
             'pending' => Payment::STATUS_PROCESSING,
             default => Payment::STATUS_FAILED,
         };
-
 
         $addedOn = $response['addedon'] ?? null;
         $this->processedAt = $addedOn ? new DateTime($addedOn) : new DateTime;
@@ -89,7 +87,7 @@ class PayuPayment extends AbstractPayment
         ];
 
         // Build human-readable display string
-        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod->provider, $normalized);
+        $normalized['payment_method'] = PaymentMethodDisplay::format($this->paymentMethod, $normalized);
 
         return array_filter($normalized);
     }

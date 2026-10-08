@@ -3,11 +3,11 @@
 namespace Tests\Feature\Payment;
 
 use Coderstm\Coderstm;
-use Coderstm\Models\PaymentMethod;
 use Coderstm\Models\Shop\ExchangeRate;
 use Coderstm\Payment\Mappers\XenditPayment;
 use Coderstm\Payment\Payable;
 use Coderstm\Services\Payment\XenditClient;
+use Coderstm\Services\PaymentProvider;
 use Illuminate\Foundation\Testing\WithFaker;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\FeatureTestCase;
@@ -16,7 +16,7 @@ class XenditProcessorTest extends FeatureTestCase
 {
     use WithFaker;
 
-    protected PaymentMethod $paymentMethod;
+    protected $paymentMethod;
 
     protected function setUp(): void
     {
@@ -28,7 +28,7 @@ class XenditProcessorTest extends FeatureTestCase
         }
 
         // Get Xendit payment method created by seeder (don't filter by enabled status)
-        $paymentMethod = PaymentMethod::byProvider(PaymentMethod::XENDIT);
+        $paymentMethod = PaymentProvider::byProvider(PaymentProvider::XENDIT);
 
         if (! $paymentMethod) {
             $this->markTestSkipped('Xendit payment method not found. Run seeders first.');
@@ -43,7 +43,7 @@ class XenditProcessorTest extends FeatureTestCase
                 ['key' => 'SECRET_KEY', 'value' => env('XENDIT_SECRET_KEY'), 'publish' => false],
             ]),
         ]);
-        PaymentMethod::updateProviderCache(PaymentMethod::XENDIT);
+        PaymentProvider::updateProviderCache(PaymentProvider::XENDIT);
 
         $this->paymentMethod = $paymentMethod;
 
@@ -127,8 +127,7 @@ class XenditProcessorTest extends FeatureTestCase
             'grand_total' => 1000.00,
         ]);
         $payment = new XenditPayment(
-            $paidInvoice,
-            $this->paymentMethod
+            $paidInvoice
         );
 
         $metadata = $payment->getMetadata();
@@ -167,8 +166,7 @@ class XenditProcessorTest extends FeatureTestCase
             'grand_total' => 500.00,
         ]);
         $payment = new XenditPayment(
-            $paidInvoice,
-            $this->paymentMethod
+            $paidInvoice
         );
 
         $metadata = $payment->getMetadata();
@@ -204,8 +202,7 @@ class XenditProcessorTest extends FeatureTestCase
             'grand_total' => 1000.00,
         ]);
         $payment = new XenditPayment(
-            $paidInvoice,
-            $this->paymentMethod
+            $paidInvoice
         );
 
         $metadata = $payment->getMetadata();
@@ -241,8 +238,7 @@ class XenditProcessorTest extends FeatureTestCase
             'grand_total' => 750.00,
         ]);
         $payment = new XenditPayment(
-            $paidInvoice,
-            $this->paymentMethod
+            $paidInvoice
         );
 
         $metadata = $payment->getMetadata();
@@ -277,8 +273,7 @@ class XenditProcessorTest extends FeatureTestCase
             'grand_total' => 250.00,
         ]);
         $payment = new XenditPayment(
-            $paidInvoice,
-            $this->paymentMethod
+            $paidInvoice
         );
 
         $metadata = $payment->getMetadata();
