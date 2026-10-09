@@ -34,11 +34,9 @@ class FlutterwaveProcessorTest extends FeatureTestCase
         $paymentMethod->update([
             'active' => true,
             'test_mode' => true,
-            'credentials' => collect([
-                ['key' => 'CLIENT_ID', 'value' => env('FLUTTERWAVE_CLIENT_ID', 'FLWPUBK_TEST-123456789'), 'publish' => true],
-                ['key' => 'CLIENT_SECRET', 'value' => env('FLUTTERWAVE_CLIENT_SECRET', 'FLWSECK_TEST-123456789'), 'publish' => false],
-                ['key' => 'ENCRYPTION_KEY', 'value' => env('FLUTTERWAVE_ENCRYPTION_KEY', 'FLWSECK_TEST-ENCR123'), 'publish' => false],
-            ]),
+            'public_key' => env('FLUTTERWAVE_CLIENT_ID', 'FLWPUBK_TEST-123456789'),
+            'secret_key' => env('FLUTTERWAVE_CLIENT_SECRET', 'FLWSECK_TEST-123456789'),
+            'encryption_key' => env('FLUTTERWAVE_ENCRYPTION_KEY', 'FLWSECK_TEST-ENCR123'),
         ]);
         PaymentProvider::updateProviderCache(PaymentProvider::FLUTTERWAVE);
 
@@ -98,12 +96,12 @@ class FlutterwaveProcessorTest extends FeatureTestCase
         $this->assertNotNull($flutterwaveMethod);
         $this->assertEquals('Flutterwave', $flutterwaveMethod['name']);
         $this->assertEquals('flutterwave', $flutterwaveMethod['provider']);
-        $this->assertArrayHasKey('CLIENT_ID', $flutterwaveMethod['credentials']);
-        $this->assertNotEmpty($flutterwaveMethod['credentials']['CLIENT_ID']);
+        $this->assertNotEmpty($flutterwaveMethod['public_key']);
+        $this->assertNotEmpty($flutterwaveMethod['public_key']);
 
         // Secret and encryption keys should not be published
-        $this->assertArrayNotHasKey('CLIENT_SECRET', $flutterwaveMethod['credentials']);
-        $this->assertArrayNotHasKey('ENCRYPTION_KEY', $flutterwaveMethod['credentials']);
+        $this->assertArrayNotHasKey('secret_key', $flutterwaveMethod);
+        $this->assertArrayNotHasKey('encryption_key', $flutterwaveMethod);
     }
 
     #[Test]

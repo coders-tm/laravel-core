@@ -38,10 +38,8 @@ class XenditProcessorTest extends FeatureTestCase
         $paymentMethod->update([
             'active' => true,
             'test_mode' => true,
-            'credentials' => collect([
-                ['key' => 'PUBLIC_KEY', 'value' => env('XENDIT_PUBLIC_KEY'), 'publish' => true],
-                ['key' => 'SECRET_KEY', 'value' => env('XENDIT_SECRET_KEY'), 'publish' => false],
-            ]),
+            'public_key' => env('XENDIT_PUBLIC_KEY'),
+            'secret_key' => env('XENDIT_SECRET_KEY'),
         ]);
         PaymentProvider::updateProviderCache(PaymentProvider::XENDIT);
 

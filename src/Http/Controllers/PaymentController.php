@@ -48,7 +48,7 @@ class PaymentController extends Controller
     public function setupPaymentIntent(Request $request)
     {
         $request->validate([
-            'token' => 'required|string|exists:'.Coderstm::$orderModel.',key',
+            'token' => 'required|string|exists:' . Coderstm::$orderModel . ',key',
             'provider' => 'required|string',
             'return_url' => 'nullable|string',
         ]);
@@ -73,7 +73,7 @@ class PaymentController extends Controller
                 ], 422);
             }
 
-            $provider = $config['integration_via'] ?? $config['provider'];
+            $provider = $config['provider'];
 
             // Check if provider is supported
             if (! Processor::isSupported($provider)) {
@@ -106,7 +106,7 @@ class PaymentController extends Controller
     public function confirmPayment(Request $request)
     {
         $request->validate([
-            'token' => 'required|string|exists:'.Coderstm::$orderModel.',key',
+            'token' => 'required|string|exists:' . Coderstm::$orderModel . ',key',
             'provider' => 'required|string',
         ]);
 
@@ -133,7 +133,7 @@ class PaymentController extends Controller
                 ], 422);
             }
 
-            $provider = $config['integration_via'] ?? $config['provider'];
+            $provider = $config['provider'];
 
             // Check if provider is supported
             if (! Processor::isSupported($provider)) {
@@ -212,7 +212,7 @@ class PaymentController extends Controller
                 message: $result->getMessage()
             );
         } catch (\Throwable $e) {
-            Log::error("Order payment success handler error for provider {$provider}: ".$e->getMessage(), [
+            Log::error("Order payment success handler error for provider {$provider}: " . $e->getMessage(), [
                 'request' => $request->all(),
                 'provider' => $provider,
                 'error' => $e->getMessage(),
@@ -256,7 +256,7 @@ class PaymentController extends Controller
                 message: $result->getMessage()
             );
         } catch (\Throwable $e) {
-            Log::error("Order payment cancel handler error for provider {$provider}: ".$e->getMessage(), [
+            Log::error("Order payment cancel handler error for provider {$provider}: " . $e->getMessage(), [
                 'request' => $request->all(),
                 'provider' => $provider,
                 'error' => $e->getMessage(),

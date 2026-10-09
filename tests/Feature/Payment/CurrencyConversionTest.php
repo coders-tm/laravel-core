@@ -129,10 +129,8 @@ class CurrencyConversionTest extends FeatureTestCase
             'name' => 'Paypal',
             'provider' => 'paypal',
             'active' => true,
-            'credentials' => [
-                ['key' => 'CLIENT_ID', 'value' => 'test_id'],
-                ['key' => 'CLIENT_SECRET', 'value' => 'test_secret'],
-            ],
+            'client_id' => 'test_id',
+            'client_secret' => 'test_secret',
             'test_mode' => true,
         ]);
         PaymentProvider::updateProviderCache('paypal');
@@ -248,10 +246,8 @@ class CurrencyConversionTest extends FeatureTestCase
             'name' => 'Stripe',
             'provider' => 'stripe',
             'active' => true,
-            'credentials' => [
-                ['key' => 'API_KEY', 'value' => 'pk_test_123'],
-                ['key' => 'API_SECRET', 'value' => 'sk_test_123'],
-            ],
+            'key' => 'pk_test_123',
+            'secret' => 'sk_test_123',
             'test_mode' => true,
         ]);
         PaymentProvider::updateProviderCache('stripe');
@@ -352,10 +348,8 @@ class CurrencyConversionTest extends FeatureTestCase
             'name' => 'Razorpay',
             'provider' => 'razorpay',
             'active' => true,
-            'credentials' => [
-                ['key' => 'API_KEY', 'value' => 'rzp_test_123'],
-                ['key' => 'API_SECRET', 'value' => 'rzp_secret_123'],
-            ],
+            'key_id' => 'rzp_test_123',
+            'key_secret' => 'rzp_secret_123',
             'test_mode' => true,
         ]);
         PaymentProvider::updateProviderCache('razorpay');
@@ -486,11 +480,9 @@ class CurrencyConversionTest extends FeatureTestCase
             // Instantiate Mapper
             $paymentMethod = PaymentProvider::create([
                 'provider' => 'flutterwave',
-                'credentials' => [
-                    ['key' => 'CLIENT_ID', 'value' => 'test_id'],
-                    ['key' => 'CLIENT_SECRET', 'value' => 'test_secret'],
-                    ['key' => 'ENCRYPTION_KEY', 'value' => 'test_key'],
-                ],
+                'public_key' => 'test_id',
+                'secret_key' => 'test_secret',
+                'encryption_key' => 'test_key',
             ]);
 
             // Mappers do not take Payable as argument, and they store Foreign Currency

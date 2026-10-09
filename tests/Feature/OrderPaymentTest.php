@@ -570,10 +570,8 @@ class OrderPaymentTest extends FeatureTestCase
         );
         $paymentMethod->update([
             'active' => true,
-            'credentials' => collect([
-                ['key' => 'MERCHANT_KEY', 'value' => 'test_key_123', 'publish' => true],
-                ['key' => 'MERCHANT_SALT', 'value' => 'test_salt_123', 'publish' => false],
-            ]),
+            'merchant_key' => 'test_key_123',
+            'merchant_salt' => 'test_salt_123',
         ]);
         PaymentProvider::updateProviderCache('payu');
 

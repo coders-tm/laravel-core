@@ -38,19 +38,12 @@ class PayuProcessorTest extends FeatureTestCase
             'test_mode' => true,
         ]);
 
-        $this->paymentMethod->credentials = collect([
-            ['key' => 'MERCHANT_KEY', 'value' => 'test_key_123', 'publish' => true],
-            ['key' => 'MERCHANT_SALT', 'value' => 'test_salt_123', 'publish' => false],
+        $this->paymentMethod->update([
+            'merchant_key' => 'test_key_123',
+            'merchant_salt' => 'test_salt_123',
         ]);
-        $this->paymentMethod->save();
 
         PaymentProvider::updateProviderCache(PaymentProvider::PAYU);
-
-        config([
-            'payu.merchant_key' => 'test_key_123',
-            'payu.merchant_salt' => 'test_salt_123',
-            'payu.test_mode' => true,
-        ]);
 
         $reflection = new \ReflectionClass(Coderstm::class);
         if ($reflection->hasProperty('payuClient')) {

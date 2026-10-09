@@ -65,6 +65,10 @@ return [
             'currency' => 'stripe.currency',
             'lang' => 'stripe.locale',
         ],
+        'payment-providers' => [
+            'alias' => 'coderstm.payment-providers',
+            'merge' => true,
+        ],
     ],
 
     /*

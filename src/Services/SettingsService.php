@@ -242,18 +242,21 @@ class SettingsService
                     continue;
                 }
 
-                // Payment providers are applied by PaymentProvider::syncConfig()
-                // so the config defaults (order, webhook_url, ...) are preserved.
-                if ($settingKey === 'payment-providers' || $settingKey === 'coderstm.payment-providers') {
-                    continue;
-                }
-
                 // Get mapping rules for this setting key
                 $mappingRules = $overrideMap[$settingKey] ?? [];
                 $configAlias = $mappingRules['alias'] ?? $settingKey;
 
+                // When enabled, array values are merged onto the existing config
+                // defaults instead of replacing them (e.g. payment-providers,
+                // where provider keys like `order`/`webhook_url` must persist).
+                $merge = (bool) ($mappingRules['merge'] ?? false);
+
                 // Apply each top-level property of the group
                 foreach ($settingValues as $property => $value) {
+                    if ($merge && is_array($value)) {
+                        $value = array_merge(Config::get("$configAlias.$property", []), $value);
+                    }
+
                     // Always set the value in its original location
                     Config::set("$configAlias.$property", $value);
 

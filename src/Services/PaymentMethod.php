@@ -20,7 +20,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
         public ?string $additionalDetails = null,
         public array $methods = [],
         public ?string $transactionFee = null,
-        public ?string $integrationVia = null,
         public bool $enabled = true,
         public int $order = 99,
     ) {}
@@ -56,7 +55,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
             additionalDetails: $data['additional_details'] ?? null,
             methods: $data['methods'] ?? [],
             transactionFee: $data['transaction_fee'] ?? null,
-            integrationVia: $data['integration_via'] ?? null,
             enabled: (bool) ($data['enabled'] ?? true),
             order: (int) ($data['order'] ?? 99),
         );
@@ -76,7 +74,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
             'additional_details' => $this->additionalDetails,
             'methods' => $this->methods,
             'transaction_fee' => $this->transactionFee,
-            'integration_via' => $this->integrationVia,
             'enabled' => $this->enabled,
             'order' => $this->order,
         ];

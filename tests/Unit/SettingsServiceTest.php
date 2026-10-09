@@ -94,6 +94,33 @@ class SettingsServiceTest extends BaseTestCase
     }
 
     #[Test]
+    public function it_merges_array_settings_onto_config_defaults_when_merge_enabled()
+    {
+        config([
+            'coderstm.settings_override' => [
+                'payment-providers' => [
+                    'alias' => 'coderstm.payment-providers',
+                    'merge' => true,
+                ],
+            ],
+            'coderstm.payment-providers.stripe' => [
+                'provider' => 'stripe',
+                'enabled' => true,
+                'order' => 1,
+                'key' => 'default_key',
+            ],
+        ]);
+
+        Settings::set('payment-providers', [
+            'stripe' => ['key' => 'settings_key'],
+        ]);
+
+        $this->assertEquals('settings_key', config('coderstm.payment-providers.stripe.key'));
+        $this->assertEquals(1, config('coderstm.payment-providers.stripe.order'));
+        $this->assertTrue(config('coderstm.payment-providers.stripe.enabled'));
+    }
+
+    #[Test]
     public function it_applies_overrides_immediately_on_set()
     {
         Settings::set('config', ['email' => 'immediate@example.com']);

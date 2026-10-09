@@ -97,7 +97,7 @@ class PayuClient
     {
         $udfs = '';
         for ($i = 1; $i <= 10; $i++) {
-            $udfs .= ($params["udf{$i}"] ?? '').'|';
+            $udfs .= ($params["udf{$i}"] ?? '') . '|';
         }
 
         $hashSequence = sprintf(
@@ -130,7 +130,7 @@ class PayuClient
 
         $udfs = '';
         for ($i = 10; $i >= 1; $i--) {
-            $udfs .= ($response["udf{$i}"] ?? '').'|';
+            $udfs .= ($response["udf{$i}"] ?? '') . '|';
         }
 
         $hashSequence = sprintf(
@@ -148,7 +148,7 @@ class PayuClient
 
         $additionalCharges = $response['additionalCharges'] ?? null;
         if ($additionalCharges) {
-            $hashSequence = $additionalCharges.'|'.$hashSequence;
+            $hashSequence = $additionalCharges . '|' . $hashSequence;
         }
 
         return hash('sha512', $hashSequence);

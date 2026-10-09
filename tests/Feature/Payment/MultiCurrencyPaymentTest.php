@@ -41,10 +41,8 @@ class MultiCurrencyPaymentTest extends FeatureTestCase
             'name' => 'Stripe',
             'provider' => PaymentProvider::STRIPE,
             'active' => true,
-            'credentials' => [
-                ['key' => 'API_KEY', 'value' => 'pk_test_123'],
-                ['key' => 'API_SECRET', 'value' => 'sk_test_123'],
-            ],
+            'key' => 'pk_test_123',
+            'secret' => 'sk_test_123',
             'test_mode' => true,
         ]);
 

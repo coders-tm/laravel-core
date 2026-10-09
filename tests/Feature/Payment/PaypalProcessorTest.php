@@ -142,11 +142,11 @@ class PaypalProcessorTest extends FeatureTestCase
         $this->assertNotNull($paypalMethod);
         $this->assertStringContainsString('paypal', strtolower($paypalMethod['name']));
         $this->assertEquals('paypal', $paypalMethod['provider']);
-        $this->assertArrayHasKey('CLIENT_ID', $paypalMethod['credentials']);
-        $this->assertNotEmpty($paypalMethod['credentials']['CLIENT_ID']);
+        $this->assertNotEmpty($paypalMethod['public_key']);
+        $this->assertNotEmpty($paypalMethod['public_key']);
 
         // Secret key should not be published
-        $this->assertArrayNotHasKey('CLIENT_SECRET', $paypalMethod['credentials']);
+        $this->assertArrayNotHasKey('client_secret', $paypalMethod);
     }
 
     #[Test]

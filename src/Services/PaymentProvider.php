@@ -31,10 +31,6 @@ class PaymentProvider
 
     public const FLUTTERWAVE = 'flutterwave';
 
-    public const APPLE_PAY = 'apple_pay';
-
-    public const GOOGLE_PAY = 'google_pay';
-
     public const PAYU = 'payu';
 
     public const DIRECT_DEBIT = 'direct_debit';
@@ -94,7 +90,6 @@ class PaymentProvider
 
         return static::findProvider($provider);
     }
-
 
     /**
      * Remove a payment provider configuration.
@@ -213,22 +208,11 @@ class PaymentProvider
     }
 
     /**
-     * Map every provider's config onto the legacy top-level config keys
-     * (stripe.*, paypal.*, gocardless.*, ...) so existing client factories
-     * and processors continue to work without touching the database.
+     * The provider registry itself is populated from the JSON settings store
+     * by SettingsService::syncConfig() using the `payment-providers` override.
      */
     public static function syncConfig(): void
     {
-        // Merge per-tenant overrides (stored in the JSON settings store) onto
-        // the config defaults so missing keys (order, webhook_url, ...) persist.
-        $overrides = app('settings')->get('coderstm.payment-providers', []);
-
-        foreach ($overrides as $provider => $config) {
-            if (is_array($config) && is_string($provider)) {
-                static::add($provider, $config);
-            }
-        }
-
         foreach (static::all() as $provider => $method) {
             static::applyProviderConfig($provider);
         }
@@ -284,9 +268,18 @@ class PaymentProvider
                 'gocardless.webhook_secret' => $get('webhook_secret'),
                 'gocardless.webhook_url' => $data['webhook_url'] ?? null,
                 'gocardless.schemes' => $data['schemes'] ?? [
-                    'GB' => 'bacs', 'DE' => 'sepa_core', 'FR' => 'sepa_core', 'ES' => 'sepa_core',
-                    'IT' => 'sepa_core', 'NL' => 'sepa_core', 'BE' => 'sepa_core', 'AU' => 'becs',
-                    'NZ' => 'becs_nz', 'US' => 'ach', 'CA' => 'pad', 'SE' => 'autogiro',
+                    'GB' => 'bacs',
+                    'DE' => 'sepa_core',
+                    'FR' => 'sepa_core',
+                    'ES' => 'sepa_core',
+                    'IT' => 'sepa_core',
+                    'NL' => 'sepa_core',
+                    'BE' => 'sepa_core',
+                    'AU' => 'becs',
+                    'NZ' => 'becs_nz',
+                    'US' => 'ach',
+                    'CA' => 'pad',
+                    'SE' => 'autogiro',
                 ],
                 'gocardless.enabled' => $enabled,
                 'gocardless.supported_currencies' => $supported,
@@ -346,16 +339,6 @@ class PaymentProvider
                 'payu.webhook_url' => $data['webhook_url'] ?? null,
                 'payu.enabled' => $enabled,
                 'payu.supported_currencies' => $supported,
-            ],
-            static::APPLE_PAY => [
-                'apple_pay.id' => $provider,
-                'apple_pay.integration_via' => $data['integration_via'] ?? static::STRIPE,
-                'apple_pay.enabled' => $enabled,
-            ],
-            static::GOOGLE_PAY => [
-                'google_pay.id' => $provider,
-                'google_pay.integration_via' => $data['integration_via'] ?? static::STRIPE,
-                'google_pay.enabled' => $enabled,
             ],
             static::WALLET => [
                 'wallet.id' => $provider,

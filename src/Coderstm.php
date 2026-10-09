@@ -796,7 +796,7 @@ class Coderstm
             return static::$payuClient;
         }
 
-        $options = array_merge(config('payu', []), $options);
+        $options = array_merge(config('coderstm.payment-providers.payu', []), $options);
 
         if (empty($options['merchant_key']) || empty($options['merchant_salt'])) {
             throw new \InvalidArgumentException('PayU credentials are not configured.');
