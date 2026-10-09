@@ -11,6 +11,7 @@ use Coderstm\Events\SubscriptionCreated;
 use Coderstm\Events\SubscriptionUpdated;
 use Coderstm\Exceptions\SubscriptionUpdateFailure;
 use Coderstm\Jobs\Subscription\SendRenewNotificationJob;
+use Coderstm\Models\Shop\Order;
 use Coderstm\Models\Shop\Order\DiscountLine;
 use Coderstm\Services\Period;
 use Coderstm\Traits;
@@ -759,7 +760,7 @@ class Subscription extends Model implements ManagesSubscriptions, SubscriptionSt
         }
 
         if ($this->onGracePeriod() || $this->expired() || $this->hasIncompletePayment()) {
-            /** @var \Coderstm\Models\Shop\Order $invoice */
+            /** @var Order $invoice */
             $invoice = $this->latestInvoice ?? $upcomingInvoice;
             $status['invoice'] = [
                 'id' => $invoice?->id,

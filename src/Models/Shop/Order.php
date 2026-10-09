@@ -195,42 +195,42 @@ class Order extends Model implements Currencyable
     protected function amount(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->total(),
+            get: fn () => $this->total(),
         );
     }
 
     protected function dueAmount(): Attribute
     {
         return Attribute::make(
-            get: fn() => round($this->grand_total - $this->paid_total, 2),
+            get: fn () => round($this->grand_total - $this->paid_total, 2),
         );
     }
 
     protected function refundableAmount(): Attribute
     {
         return Attribute::make(
-            get: fn() => round($this->paid_total - $this->refund_total, 2),
+            get: fn () => round($this->paid_total - $this->refund_total, 2),
         );
     }
 
     protected function formatedId(): Attribute
     {
         return Attribute::make(
-            get: fn() => "#{$this->id}",
+            get: fn () => "#{$this->id}",
         );
     }
 
     protected function hasDue(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->due_amount > 0,
+            get: fn () => $this->due_amount > 0,
         );
     }
 
     protected function hasPayment(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->paid_total > 0,
+            get: fn () => $this->paid_total > 0,
         );
     }
 
@@ -242,7 +242,7 @@ class Order extends Model implements Currencyable
                     return '0 Items';
                 }
 
-                return "{$this->line_items_quantity} Item" . ($this->line_items_quantity > 1 ? 's' : '');
+                return "{$this->line_items_quantity} Item".($this->line_items_quantity > 1 ? 's' : '');
             },
         );
     }
@@ -250,35 +250,35 @@ class Order extends Model implements Currencyable
     protected function isCompleted(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->status === self::STATUS_DELIVERED,
+            get: fn () => $this->status === self::STATUS_DELIVERED,
         );
     }
 
     protected function isCancelled(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->status === self::STATUS_CANCELLED,
+            get: fn () => $this->status === self::STATUS_CANCELLED,
         );
     }
 
     protected function isPaid(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->payment_status === self::STATUS_PAID,
+            get: fn () => $this->payment_status === self::STATUS_PAID,
         );
     }
 
     protected function canEdit(): Attribute
     {
         return Attribute::make(
-            get: fn() => ! in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_DELIVERED]),
+            get: fn () => ! in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_DELIVERED]),
         );
     }
 
     protected function canRefund(): Attribute
     {
         return Attribute::make(
-            get: fn() => in_array($this->payment_status, [self::STATUS_PAID]) &&
+            get: fn () => in_array($this->payment_status, [self::STATUS_PAID]) &&
                 ! in_array($this->payment_status, [self::STATUS_REFUNDED]),
         );
     }
@@ -607,7 +607,7 @@ class Order extends Model implements Currencyable
     protected function reference(): Attribute
     {
         return Attribute::make(
-            get: fn() => 'ORD-' . date('y') . $this->id,
+            get: fn () => 'ORD-'.date('y').$this->id,
         );
     }
 
@@ -676,7 +676,7 @@ class Order extends Model implements Currencyable
             'paid_total' => $this->formatAmount($this->paid_total),
             'due_amount' => $this->formatAmount($this->due_amount),
             'created_at' => $this->created_at->format('d-m-Y h:i a'),
-            'payments' => $this->payments->map(fn($payment) => $payment->getShortCodes())->toArray(),
+            'payments' => $this->payments->map(fn ($payment) => $payment->getShortCodes())->toArray(),
         ];
     }
 
@@ -811,7 +811,7 @@ class Order extends Model implements Currencyable
     protected function grossSales(): Attribute
     {
         return Attribute::make(
-            get: fn() => round($this->sub_total + $this->tax_total + $this->shipping_total, 2),
+            get: fn () => round($this->sub_total + $this->tax_total + $this->shipping_total, 2),
         );
     }
 
@@ -821,7 +821,7 @@ class Order extends Model implements Currencyable
     protected function netSales(): Attribute
     {
         return Attribute::make(
-            get: fn() => round($this->gross_sales - $this->discount_total - $this->refund_total, 2),
+            get: fn () => round($this->gross_sales - $this->discount_total - $this->refund_total, 2),
         );
     }
 
@@ -831,7 +831,7 @@ class Order extends Model implements Currencyable
     protected function discountRate(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->gross_sales > 0
+            get: fn () => $this->gross_sales > 0
                 ? round(($this->discount_total / $this->gross_sales) * 100, 2)
                 : 0.0,
         );
@@ -843,7 +843,7 @@ class Order extends Model implements Currencyable
     protected function refundRate(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->gross_sales > 0
+            get: fn () => $this->gross_sales > 0
                 ? round(($this->refund_total / $this->gross_sales) * 100, 2)
                 : 0.0,
         );
@@ -855,7 +855,7 @@ class Order extends Model implements Currencyable
     protected function fulfillmentLatency(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->shipped_at ? round($this->created_at->diffInHours($this->shipped_at), 2) : null,
+            get: fn () => $this->shipped_at ? round($this->created_at->diffInHours($this->shipped_at), 2) : null,
         );
     }
 
@@ -865,7 +865,7 @@ class Order extends Model implements Currencyable
     protected function deliveryLatency(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->delivered_at && $this->shipped_at
+            get: fn () => $this->delivered_at && $this->shipped_at
                 ? round($this->shipped_at->diffInHours($this->delivered_at), 2)
                 : null,
         );
@@ -877,7 +877,7 @@ class Order extends Model implements Currencyable
     protected function totalLatency(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->delivered_at && $this->created_at
+            get: fn () => $this->delivered_at && $this->created_at
                 ? round($this->created_at->diffInHours($this->delivered_at), 2)
                 : null,
         );
@@ -889,7 +889,7 @@ class Order extends Model implements Currencyable
     protected function shippingCountry(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->shipping_address['country_code'] ?? $this->shipping_address['country'] ?? null,
+            get: fn () => $this->shipping_address['country_code'] ?? $this->shipping_address['country'] ?? null,
         );
     }
 
@@ -899,7 +899,7 @@ class Order extends Model implements Currencyable
     protected function shippingRegion(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->shipping_address['state'] ?? $this->shipping_address['region'] ?? null,
+            get: fn () => $this->shipping_address['state'] ?? $this->shipping_address['region'] ?? null,
         );
     }
 
@@ -909,7 +909,7 @@ class Order extends Model implements Currencyable
     protected function shippingCity(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->shipping_address['city'] ?? null,
+            get: fn () => $this->shipping_address['city'] ?? null,
         );
     }
 
@@ -949,7 +949,7 @@ class Order extends Model implements Currencyable
     protected function shippingMethod(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->tracking_company,
+            get: fn () => $this->tracking_company,
         );
     }
 
@@ -1071,10 +1071,10 @@ class Order extends Model implements Currencyable
             ],
 
             // Payment information - map once and reuse
-            'payments' => $this->payments->sortByDesc('created_at')->map(fn($payment) => $payment->getShortCodes())->values()->toArray(),
+            'payments' => $this->payments->sortByDesc('created_at')->map(fn ($payment) => $payment->getShortCodes())->values()->toArray(),
 
             // Line items for template loops
-            'items' => $this->line_items->map(fn($item) => [
+            'items' => $this->line_items->map(fn ($item) => [
                 'title' => $item->title ?? $item->product?->title ?? 'Product',
                 'variant_title' => $item->variant_title && $item->variant_title !== 'Default' ? $item->variant_title : null,
                 'quantity' => $item->quantity,
