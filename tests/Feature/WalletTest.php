@@ -176,7 +176,7 @@ class WalletTest extends TestCase
         $this->assertEquals(
             50.00,
             $walletBalance,
-            'Wallet balance should be 50 (100 - 50). Transactions: ' .
+            'Wallet balance should be 50 (100 - 50). Transactions: '.
                 $transactions->pluck('description', 'amount')->toJson()
         );
 
@@ -238,7 +238,7 @@ class WalletTest extends TestCase
 
         $request = Request::create('/api/shop/wallet/setup-payment-intent');
         // Return fresh user with wallet balance
-        $request->setUserResolver(fn() => $this->user->fresh());
+        $request->setUserResolver(fn () => $this->user->fresh());
 
         $result = $processor->setupPaymentIntent($request, $payable);
 
@@ -263,7 +263,7 @@ class WalletTest extends TestCase
         $payable = Payable::fromOrder($order);
 
         $request = Request::create('/api/shop/wallet/confirm-payment');
-        $request->setUserResolver(fn() => $this->user);
+        $request->setUserResolver(fn () => $this->user);
 
         $result = $processor->confirmPayment($request, $payable);
 
@@ -287,7 +287,7 @@ class WalletTest extends TestCase
         ]);
 
         $request = Request::create('/api/shop/wallet/confirm-payment');
-        $request->setUserResolver(fn() => $this->user);
+        $request->setUserResolver(fn () => $this->user);
 
         $this->expectException(PaymentException::class);
         $this->expectExceptionMessage('Insufficient wallet balance');

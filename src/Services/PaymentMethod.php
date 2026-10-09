@@ -134,7 +134,6 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
         return $this;
     }
 
-
     protected function normalizeAttributes(array $attributes): array
     {
         if (array_key_exists('active', $attributes)) {

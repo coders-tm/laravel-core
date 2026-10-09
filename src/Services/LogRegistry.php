@@ -4,11 +4,12 @@ namespace Coderstm\Services;
 
 use Coderstm\Enum\LogType;
 use Coderstm\Models\Log;
+use Coderstm\Traits\Logable;
 
 /**
  * Registry for opt-in model activity logging and dynamic log message formatters.
  *
- * By default the {@see \Coderstm\Traits\Logable} trait logs nothing. Models must be
+ * By default the {@see Logable} trait logs nothing. Models must be
  * registered explicitly via {@see register()}, and messages are resolved at read time
  * through formatters added with {@see add()} (mirroring the UserNotification pattern).
  */
