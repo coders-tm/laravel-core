@@ -759,16 +759,19 @@ class Subscription extends Model implements ManagesSubscriptions, SubscriptionSt
         }
 
         if ($this->onGracePeriod() || $this->expired() || $this->hasIncompletePayment()) {
+            /** @var \Coderstm\Models\Shop\Order $invoice */
             $invoice = $this->latestInvoice ?? $upcomingInvoice;
-            $amount = $invoice?->total();
             $status['invoice'] = [
-                'amount' => $amount,
+                'id' => $invoice?->id,
                 'key' => $invoice?->key,
+                'amount' => $invoice?->totalAmount(),
+                'status' => $invoice?->payment_status,
             ];
         } elseif ($upcomingInvoice) {
             $status['invoice'] = [
-                'amount' => $upcomingInvoice->total(),
+                'amount' => $upcomingInvoice->totalAmount(),
                 'date' => $this->expires_at->format('d M, Y'),
+                'status' => 'upcoming',
             ];
         }
 
