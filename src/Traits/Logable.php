@@ -3,6 +3,7 @@
 namespace Coderstm\Traits;
 
 use Coderstm\Enum\LogType;
+use Coderstm\Facades\Loggable;
 use Coderstm\Models\Log;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
@@ -41,72 +42,106 @@ trait Logable
     protected static function boot()
     {
         parent::boot();
+
         static::created(function ($model) {
-            $modelName = static::getLogName($model);
-            $data = [
-                'message' => "{$modelName} has been created.",
-            ];
-            if (! empty($model->log_options)) {
-                $data['options'] = $model->log_options;
-            }
-            $model->logs()->updateOrCreate([
-                'type' => LogType::CREATED,
-            ], $data);
+            static::writeLog($model, LogType::CREATED);
         });
+
         static::updated(function ($model) {
-            $modelName = static::getLogName($model);
-            $options = [];
-            foreach ($model->getLoggable() as $key) {
-                if ($model->wasChanged($key)) {
-                    $previous = $model->getOriginal($key);
-                    $current = $model[$key];
-                    $options[$key] = [
-                        '_previous' => $previous,
-                        'previous' => static::getLogValue($key, $previous),
-                        '_current' => $current,
-                        'current' => static::getLogValue($key, $current),
-                    ];
-
-                    $method = 'on'.Str::studly(str_replace('.', '_', $key)).'Updated';
-
-                    if (method_exists(static::class, $method)) {
-                        static::{$method}($model, $options[$key]);
-                    }
-                }
-            }
-
-            if (! empty($options)) {
-                $model->logs()->create([
-                    'type' => LogType::UPDATED,
-                    'message' => "{$modelName} has been updated.",
-                    'options' => $options,
-                ]);
-            }
+            static::writeLog($model, LogType::UPDATED);
         });
+
         static::deleted(function ($model) {
-            $modelName = static::getLogName($model);
-            $model->logs()->create([
-                'type' => LogType::DELETED,
-                'message' => "{$modelName} has been deleted.",
-            ]);
+            static::writeLog($model, LogType::DELETED);
         });
+
         if (method_exists(static::class, 'forceDeleted')) {
             static::forceDeleted(function ($model) {
-                $modelName = static::getLogName($model);
-                $model->logs()->create([
-                    'type' => LogType::PERMANENTLY_DELETED,
-                    'message' => "{$modelName} has been permanently deleted.",
-                ]);
+                static::writeLog($model, LogType::PERMANENTLY_DELETED);
             });
         }
+
         if (method_exists(static::class, 'restored')) {
             static::restored(function ($model) {
-                $modelName = static::getLogName($model);
-                $model->logs()->create([
-                    'type' => LogType::RESTORED,
-                    'message' => "{$modelName} has been restored.",
-                ]);
+                static::writeLog($model, LogType::RESTORED);
             });
         }
+    }
+
+    /**
+     * Write an activity log for the model, but only when the model event has been
+     * registered through the {@see Loggable} registry. Nothing is logged by default.
+     */
+    protected static function writeLog($model, LogType $type): void
+    {
+        if (! Loggable::shouldLog(static::class, $type)) {
+            return;
+        }
+
+        $options = [
+            '_label' => static::getLogName($model),
+        ];
+
+        if ($type === LogType::UPDATED) {
+            $options = array_merge($options, static::getUpdatedLogOptions($model));
+
+            if (count($options) <= 1) {
+                return;
+            }
+        }
+
+        if ($type === LogType::CREATED && ! empty($model->log_options)) {
+            $options = array_merge($options, $model->log_options);
+        }
+
+        $data = [
+            'type' => $type,
+            'message' => null,
+            'options' => $options,
+        ];
+
+        if ($type === LogType::CREATED) {
+            $model->logs()->updateOrCreate(['type' => $type], $data);
+
+            return;
+        }
+
+        $model->logs()->create($data);
+    }
+
+    /**
+     * Build the structured diff options for an updated log.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected static function getUpdatedLogOptions($model): array
+    {
+        $attributes = Loggable::loggableAttributes(static::class, LogType::UPDATED);
+        $keys = ! empty($attributes) ? $attributes : $model->getLoggable();
+        $options = [];
+
+        foreach ($keys as $key) {
+            if (! $model->wasChanged($key)) {
+                continue;
+            }
+
+            $previous = $model->getOriginal($key);
+            $current = $model[$key];
+
+            $options[$key] = [
+                '_previous' => $previous,
+                'previous' => static::getLogValue($key, $previous),
+                '_current' => $current,
+                'current' => static::getLogValue($key, $current),
+            ];
+
+            $method = 'on'.Str::studly(str_replace('.', '_', $key)).'Updated';
+
+            if (method_exists(static::class, $method)) {
+                static::{$method}($model, $options[$key]);
+            }
+        }
+
+        return $options;
     }
 }

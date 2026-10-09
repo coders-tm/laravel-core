@@ -5,7 +5,8 @@ description: >
   package. Triggers on: Subscription, Plan, Feature, Coupon, Shop, Cart, Checkout, Order,
   Payment, Refund, WalletBalance, Blog, Admin, Currency, AppSetting, PaymentMethod,
   ManagesSubscriptions, Billable, HasWallet, HasFeature, HasPermission, Coderstm facade,
-  Blog facade, Shop facade, Currency facade, auth guards, artisan commands (check:canceled-subscriptions,
+  Blog facade, Shop facade, Currency facade, Loggable facade, activity logs, auth guards,
+  artisan commands (check:canceled-subscriptions,
   subscriptions:renew, reset:subscriptions-usages), config keys (coderstm.*), or any route
   prefixed with /auth/, /subscriptions/, /admin/, /user/, /shop/, or /webhooks/.
 ---
@@ -30,9 +31,11 @@ and subscription management documentation.
   payment/gateway client access (`Coderstm::stripe()`, `Coderstm::paypal()`, etc.)
 - **Service Providers**: `CoderstmServiceProvider`, `CoderstmPermissionsServiceProvider`,
   `CoderstmEventServiceProvider`, `ShortcodeServiceProvider`
-- **Facades**: `Blog`, `Shop`, `Currency` — request-scoped service accessors
+- **Facades**: `Blog`, `Shop`, `Currency`, `Loggable` — request-scoped service accessors and
+  registries
 - **Services** (`src/Services/`): `BlogService`, `ShopService`, `Currency`, `ApplicationState`,
-  `ConfigLoader`, `ReportService`, `MetricsCalculator`, `NotificationTemplateRenderer`
+  `ConfigLoader`, `ReportService`, `MetricsCalculator`, `NotificationTemplateRenderer`,
+  `LogRegistry`
 - **Payment** (`src/Payment/`): `AbstractPaymentProcessor` + 11 concrete processors behind
   `PaymentProcessorInterface`; mapper classes normalise provider responses
 - **Traits**: 39 model traits (`Billable`, `ManagesSubscriptions`, `HasWallet`, `HasPermission`,
@@ -147,6 +150,38 @@ Use `search-docs` for layer boundaries, DI patterns, and observer/event integrat
 
 > Use `search-docs` for detailed RBAC configuration patterns.
 
+### Add Opt-in Model Activity Logging
+
+The `Logable` trait does **not** write logs by default. Models must explicitly register
+which events are tracked through the `Loggable` facade, and messages are resolved at read
+time from formatters (no hardcoded strings are stored).
+
+```
+- [ ] Ensure the model uses `Coderstm\Traits\Logable` (or `Coderstm\Traits\Core`)
+- [ ] Register tracked events in a service provider using `Loggable::register(Model::class, [LogType::CREATED, LogType::DELETED])`
+- [ ] Scope heavy update diffs with a whitelist: `[LogType::UPDATED, ['status', 'plan_id']]`
+- [ ] Register message formatters by log type: `Loggable::add(LogType::UPDATED->value, fn ($log) => __('...'))`
+- [ ] Read `$log->message` (accessor) or `$log->options` (`_label`, `_previous`, `_current`) in UI/API
+- [ ] Call `Loggable::flush()` in tests to reset registrations between cases
+```
+
+```php
+use Coderstm\Enum\LogType;
+use Coderstm\Facades\Loggable;
+
+Loggable::register(Subscription::class, [
+    LogType::CREATED,
+    LogType::DELETED,
+    [LogType::UPDATED, ['status', 'plan_id']],
+]);
+
+Loggable::add([LogType::CREATED->value, LogType::UPDATED->value], function ($log): string {
+    return __(':label activity recorded', ['label' => $log->options['_label'] ?? 'Record']);
+});
+```
+
+> Use `search-docs` for detailed activity logging patterns.
+
 ## Best Practices
 
 **Strict typing and contracts.** Always declare `strict_types=1` and type-hint against interfaces
@@ -171,6 +206,12 @@ in package code; use `config('coderstm.*')` instead so overrides propagate corre
 existing event classes (`SubscriptionCreated`, `SubscriptionCancelled`, `RefundProcessed`, etc.)
 rather than overriding model methods. This preserves the observer chain and integrates cleanly
 with queue workers.
+
+**Opt-in logging, dynamic messages.** `Logable` is disabled by default to avoid bloating the
+`logs` table. Register only the model events you care about via `Loggable::register()` and
+resolve messages with `Loggable::add()` formatters — the trait stores a null `message` plus
+structured `options`, and the `Log::message` accessor formats on read. Never hardcode message
+strings in the trait.
 
 **Guard-aware helpers.** Always use the `user()`, `is_user()`, `is_admin()`, and `guard()` helpers
 instead of `auth()->user()` directly — they handle the multi-guard context correctly and return

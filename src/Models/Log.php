@@ -4,8 +4,10 @@ namespace Coderstm\Models;
 
 use Coderstm\Coderstm;
 use Coderstm\Events\LogCreated;
+use Coderstm\Facades\Loggable;
 use Coderstm\Traits\Fileable;
 use Coderstm\Traits\SerializeDate;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -58,6 +60,18 @@ class Log extends Model
     public function reply(): MorphMany
     {
         return $this->morphMany(static::class, 'logable');
+    }
+
+    /**
+     * Resolve the log message dynamically through a registered formatter.
+     *
+     * Falls back to the stored raw message when no formatter is registered.
+     */
+    protected function message(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?string => Loggable::format($this)
+        );
     }
 
     public function getCanEditAttribute()

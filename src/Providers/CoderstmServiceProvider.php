@@ -11,6 +11,7 @@ use Coderstm\Services\BlogService;
 use Coderstm\Services\Currency;
 use Coderstm\Services\Guard;
 use Coderstm\Services\HookService;
+use Coderstm\Services\LogRegistry;
 use Coderstm\Services\MaskSensitiveConfig;
 use Coderstm\Services\PaymentProvider;
 use Coderstm\Services\SettingsService;
@@ -59,6 +60,11 @@ class CoderstmServiceProvider extends ServiceProvider
         // Register Settings as JSON-backed service and facade
         $this->app->scoped('settings', function () {
             return new SettingsService;
+        });
+
+        // Register the opt-in model activity log registry and facade
+        $this->app->singleton(LogRegistry::class, function () {
+            return new LogRegistry;
         });
 
         // Register MaskSensitiveConfig as a singleton for direct usage (e.g. ThemeController)
