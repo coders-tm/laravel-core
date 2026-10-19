@@ -218,9 +218,6 @@ class Enquiry extends Model
         return optional((object) [
             'subject' => $template->subject,
             'content' => $template->text,
-            'whatsappContent' => $template->text
-                ? "{$template->subject}\n{$template->text}"
-                : $template->subject,
             'data' => [
                 'type' => $type,
                 'route' => user_route("/enquiries/{$this->id}?action=edit"),

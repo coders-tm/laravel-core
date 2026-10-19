@@ -61,7 +61,6 @@
     "symfony/console": "^7.0",
     "symfony/http-kernel": "^7.0",
     "symfony/polyfill-intl-icu": "^1.22.1",
-    "twilio/sdk": "^7.16",
     "vedmant/laravel-shortcodes": "^1.1",
     "xendit/xendit-php": "^7.0",
     "yabacon/paystack-php": "^2.2"

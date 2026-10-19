@@ -20,11 +20,11 @@ class Notification extends Model
         'type',
         'content',
         'text',
-        'is_default',
+        'is_active',
     ];
 
     protected $casts = [
-        'is_default' => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     /**
@@ -35,31 +35,14 @@ class Notification extends Model
         return NotificationFactory::new();
     }
 
-    public function markAsDefault()
+    public static function default($type = null): ?static
     {
-        $this->update(['is_default' => 1]);
-
-        static::where('type', $this->type)
-            ->where('id', '<>', $this->id)
-            ->update(['is_default' => 0]);
-
-        return $this;
+        return static::where('type', $type)->first();
     }
 
-    public static function default($type = null): static
+    public function isActive(): bool
     {
-        return static::where('type', $type)
-            ->orderBy('is_default')
-            ->firstOrFail();
-    }
-
-    public function duplicate()
-    {
-        $template = $this->replicate(['is_default']);
-
-        $template->save();
-
-        return $template->fresh();
+        return (bool) $this->is_active;
     }
 
     /**

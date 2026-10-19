@@ -28,8 +28,7 @@ class EnquiryConfirmation extends BaseNotification
         $this->pushSubject = $pushTemplate->subject;
         $this->pushMessage = $pushTemplate->content;
         $this->pushData = $pushTemplate->data;
-
-        $this->whatsappContent = $pushTemplate->whatsappContent;
+        $this->templateType = 'enquiry:confirmation';
     }
 
     /**
@@ -42,7 +41,6 @@ class EnquiryConfirmation extends BaseNotification
         return [
             'mail',
             FcmChannel::class,
-            TwilioWhatsappChannel::class,
         ];
     }
 }

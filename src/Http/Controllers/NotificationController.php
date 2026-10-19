@@ -29,27 +29,7 @@ class NotificationController extends Controller
 
     public function store(Request $request)
     {
-        $rules = [
-            'label' => 'required|string|max:255',
-            'type' => 'required|string|max:100',
-            'content' => 'required|string',
-            'text' => 'nullable|string',
-            'subject' => 'nullable|string|max:255',
-            'is_default' => 'nullable|boolean',
-        ];
-
-        $data = $request->validate($rules);
-
-        $notification = Notification::create($data);
-
-        if ($request->boolean('is_default')) {
-            $notification->markAsDefault();
-        }
-
-        return response()->json([
-            'data' => $notification,
-            'message' => __('Notification has been created successfully!'),
-        ], 200);
+        abort(403, 'Template creation is disabled. Notification templates are managed via system seeders.');
     }
 
     public function show(Notification $notification)
@@ -65,16 +45,12 @@ class NotificationController extends Controller
             'content' => 'sometimes|required|string',
             'text' => 'sometimes|nullable|string',
             'subject' => 'sometimes|nullable|string|max:255',
-            'is_default' => 'sometimes|nullable|boolean',
+            'is_active' => 'sometimes|nullable|boolean',
         ];
 
         $data = $request->validate($rules);
 
         $notification->update($data);
-
-        if ($request->boolean('is_default')) {
-            $notification = $notification->markAsDefault();
-        }
 
         return response()->json([
             'data' => $notification,
@@ -84,34 +60,6 @@ class NotificationController extends Controller
 
     public function destroy(Notification $notification)
     {
-        if ($notification->is_default) {
-            abort(422, 'Default notification can\'t be deleted');
-        }
-
-        $notification->forceDelete();
-
-        return response()->json([
-            'message' => __('Notification has been deleted successfully!'),
-        ], 200);
-    }
-
-    public function markAsDefault(Request $request, Notification $notification)
-    {
-        $notification->markAsDefault();
-
-        return response()->json([
-            'data' => $notification,
-            'message' => __('Template marked as default successfully!'),
-        ], 200);
-    }
-
-    public function duplicate(Request $request, Notification $notification)
-    {
-        $notification = $notification->duplicate();
-
-        return response()->json([
-            'data' => $notification,
-            'message' => __('Template has been duplicated successfully!'),
-        ], 200);
+        abort(403, 'Notification templates are core configurations and cannot be deleted.');
     }
 }

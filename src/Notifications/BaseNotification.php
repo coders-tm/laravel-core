@@ -2,6 +2,7 @@
 
 namespace Coderstm\Notifications;
 
+use Coderstm\Events\NotificationTriggered;
 use Coderstm\Mail\NotificationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
@@ -19,9 +20,9 @@ class BaseNotification extends Notification
 
     public $fromName;
 
-    public $whatsappContent;
+    public ?string $templateType = null;
 
-    public $whatsappMedia;
+    public array $templateData = [];
 
     public $pushSubject;
 
@@ -56,12 +57,54 @@ class BaseNotification extends Notification
     /**
      * Create notification from database template
      */
-    public static function fromTemplate(string $templateType, array $data = []): static
+    public static function fromTemplate(string $templateType, array $data = []): ?static
     {
         $template = \Coderstm\Models\Notification::default($templateType);
+
+        if (! $template || ! $template->isActive()) {
+            return null;
+        }
+
         $rendered = $template->render($data);
 
-        return new static($rendered['subject'], $rendered['content']);
+        $notification = new static($rendered['subject'], $rendered['content']);
+        $notification->pushType = $templateType;
+        $notification->templateType = $templateType;
+        $notification->templateData = $data;
+
+        return $notification;
+    }
+
+    /**
+     * Get unique template type identifier.
+     */
+    public function getTemplateType(): ?string
+    {
+        return $this->templateType ?? $this->pushType ?? null;
+    }
+
+    /**
+     * Get template rendering data payload.
+     */
+    public function getTemplateData(): array
+    {
+        return $this->templateData;
+    }
+
+    /**
+     * Check if notification template is active and enabled in system.
+     */
+    public function isNotificationEnabled(): bool
+    {
+        $templateType = $this->getTemplateType() ?? $this->type ?? null;
+        if ($templateType) {
+            $template = \Coderstm\Models\Notification::default($templateType);
+            if ($template && ! $template->isActive()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -71,11 +114,20 @@ class BaseNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        if (empty($notifiable->routeNotificationFor('mail'))) {
+        if (! $this->isNotificationEnabled()) {
             return [];
         }
 
-        return ['mail'];
+        event(new NotificationTriggered($this, $notifiable));
+
+        $channels = [];
+        $isEmailMasterEnabled = (bool) config('alert.email', true);
+
+        if ($isEmailMasterEnabled && ! empty($notifiable->routeNotificationFor('mail'))) {
+            $channels[] = 'mail';
+        }
+
+        return apply_filters('notification.channels', $channels, $this, $notifiable);
     }
 
     /**
@@ -109,14 +161,6 @@ class BaseNotification extends Notification
                 ['type' => $this->pushType ?? ($this->pushData['type'] ?? null)],
             ))),
         ]);
-    }
-
-    /**
-     * Get the Twilio representation of the notification.
-     */
-    public function toTwilio($notifiable)
-    {
-        return html_text($this->whatsappContent);
     }
 
     /**

@@ -35,7 +35,11 @@ class FcmChannel
             return null;
         }
 
-        if (! config('alert.push')) {
+        $isPushMasterEnabled = (bool) (function_exists('settings')
+            ? settings('alert.push', true)
+            : config('alert.push', true));
+
+        if (! $isPushMasterEnabled) {
             return null;
         }
 

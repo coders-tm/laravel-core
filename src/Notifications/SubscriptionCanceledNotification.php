@@ -28,8 +28,7 @@ class SubscriptionCanceledNotification extends BaseNotification
         $this->pushSubject = $pushTemplate->subject;
         $this->pushMessage = $pushTemplate->content;
         $this->pushData = $pushTemplate->data;
-
-        $this->whatsappContent = $pushTemplate->whatsappContent;
+        $this->templateType = 'user:subscription-canceled';
     }
 
     /**
@@ -42,7 +41,6 @@ class SubscriptionCanceledNotification extends BaseNotification
         return [
             'mail',
             FcmChannel::class,
-            TwilioWhatsappChannel::class,
         ];
     }
 }

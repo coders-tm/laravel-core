@@ -20,8 +20,7 @@ class SubscriptionGraceNotification extends BaseNotification
         $this->pushSubject = $pushTemplate->subject;
         $this->pushMessage = $pushTemplate->content;
         $this->pushData = $pushTemplate->data;
-
-        $this->whatsappContent = $pushTemplate->whatsappContent;
+        $this->templateType = 'user:subscription-grace';
     }
 
     public function via(object $notifiable): array
@@ -29,7 +28,6 @@ class SubscriptionGraceNotification extends BaseNotification
         return [
             'mail',
             FcmChannel::class,
-            TwilioWhatsappChannel::class,
         ];
     }
 }

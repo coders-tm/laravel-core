@@ -27,8 +27,7 @@ class EnquiryReplyNotification extends BaseNotification
         $this->pushSubject = $pushTemplate->subject;
         $this->pushMessage = $pushTemplate->content;
         $this->pushData = $pushTemplate->data;
-
-        $this->whatsappContent = $pushTemplate->whatsappContent;
+        $this->templateType = 'enquiry:reply';
     }
 
     /**
@@ -41,7 +40,6 @@ class EnquiryReplyNotification extends BaseNotification
         return [
             'mail',
             FcmChannel::class,
-            TwilioWhatsappChannel::class,
         ];
     }
 }

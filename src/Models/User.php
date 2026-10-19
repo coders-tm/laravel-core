@@ -87,7 +87,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [$this->email => $this->name];
     }
 
-    public function routeNotificationForTwilio()
+    public function routeNotificationForWhatsapp()
     {
         return $this->phone_number;
     }
