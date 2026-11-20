@@ -327,6 +327,20 @@ return [
             'order' => 10,
         ],
 
+        'myfatoorah' => [
+            'name' => 'MyFatoorah',
+            'label' => 'MyFatoorah (Kuwait / GCC)',
+            'provider' => 'myfatoorah',
+            'enabled' => (bool) env('MYFATOORAH_ENABLED', false),
+            'api_key' => env('MYFATOORAH_API_KEY', env('MYFATOORAH_TOKEN')),
+            'webhook_secret' => env('MYFATOORAH_WEBHOOK_SECRET'),
+            'country_iso' => env('MYFATOORAH_COUNTRY_ISO', 'KWT'),
+            'test_mode' => (bool) env('MYFATOORAH_TEST_MODE', true),
+            'webhook_url' => env('MYFATOORAH_WEBHOOK_URL'),
+            'supported_currencies' => array_filter(explode(',', env('MYFATOORAH_SUPPORTED_CURRENCIES', 'KWD,SAR,BHD,AED,QAR,OMR,USD,EUR,GBP,JOD,EGP'))),
+            'order' => 11,
+        ],
+
         'wallet' => [
             'name' => 'Wallet',
             'label' => 'Account Wallet',

@@ -31,6 +31,7 @@ class PaymentMethodDisplay
             PaymentProvider::KLARNA => static::klarna($metadata),
             PaymentProvider::MERCADOPAGO => static::mercadoPago($metadata),
             PaymentProvider::FLUTTERWAVE => static::flutterwave($metadata),
+            PaymentProvider::MYFATOORAH => static::myfatoorah($metadata),
             PaymentProvider::MANUAL => static::manual($metadata),
             default => static::generic($metadata),
         };
@@ -104,6 +105,25 @@ class PaymentMethodDisplay
         }
 
         return $display;
+    }
+
+    protected static function myfatoorah(array $m): ?string
+    {
+        $gateway = $m['payment_gateway'] ?? null;
+        $lastFour = $m['last_four'] ?? null;
+        $brand = $m['card_brand'] ?? $gateway;
+
+        if ($lastFour) {
+            $cardName = $brand ?: 'Card';
+
+            return "{$cardName} •••• {$lastFour}";
+        }
+
+        if ($gateway) {
+            return "MyFatoorah ({$gateway})";
+        }
+
+        return 'MyFatoorah';
     }
 
     protected static function razorpay(array $m): ?string

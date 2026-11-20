@@ -11,6 +11,7 @@ use Coderstm\Policies\UserPolicy;
 use Coderstm\Services\Payment\FlutterwaveClient;
 use Coderstm\Services\Payment\KlarnaClient;
 use Coderstm\Services\Payment\MercadoPagoClient;
+use Coderstm\Services\Payment\MyFatoorahClient;
 use Coderstm\Services\Payment\PaypalClient;
 use Coderstm\Services\Payment\PayuClient;
 use Coderstm\Services\Payment\XenditClient;
@@ -941,6 +942,33 @@ class Coderstm
 
         if (empty($options)) {
             static::$flutterwaveClient = $client;
+        }
+
+        return $client;
+    }
+
+    /**
+     * The cached MyFatoorah client instance.
+     *
+     * @var MyFatoorahClient|null
+     */
+    protected static $myfatoorahClient;
+
+    /**
+     * Get the MyFatoorah client instance.
+     */
+    public static function myfatoorah(array $options = []): MyFatoorahClient
+    {
+        if (static::$myfatoorahClient !== null && empty($options)) {
+            return static::$myfatoorahClient;
+        }
+
+        $options = array_merge(config('coderstm.payment-providers.myfatoorah', []), $options);
+
+        $client = new MyFatoorahClient($options);
+
+        if (empty($options)) {
+            static::$myfatoorahClient = $client;
         }
 
         return $client;

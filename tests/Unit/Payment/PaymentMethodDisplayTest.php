@@ -50,6 +50,16 @@ class PaymentMethodDisplayTest extends BaseTestCase
                 ['mode' => 'UPI', 'type' => 'upi', 'vpa' => 'user@upi'],
                 'UPI (user@upi)',
             ],
+            'myfatoorah knet' => [
+                PaymentProvider::MYFATOORAH,
+                ['payment_gateway' => 'KNET'],
+                'MyFatoorah (KNET)',
+            ],
+            'myfatoorah card with last four' => [
+                PaymentProvider::MYFATOORAH,
+                ['payment_gateway' => 'VISA', 'card_brand' => 'Visa', 'last_four' => '1234'],
+                'Visa •••• 1234',
+            ],
             'razorpay card with issuer' => [
                 PaymentProvider::RAZORPAY,
                 ['payment_method_type' => 'card', 'card_brand' => 'Visa', 'last_four' => '4242', 'issuer' => 'HDFC Bank'],

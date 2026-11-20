@@ -7,6 +7,7 @@ use Coderstm\Payment\Processors\FlutterwaveProcessor;
 use Coderstm\Payment\Processors\KlarnaProcessor;
 use Coderstm\Payment\Processors\ManualProcessor;
 use Coderstm\Payment\Processors\MercadoPagoProcessor;
+use Coderstm\Payment\Processors\MyFatoorahProcessor;
 use Coderstm\Payment\Processors\PaypalProcessor;
 use Coderstm\Payment\Processors\PaystackProcessor;
 use Coderstm\Payment\Processors\PayuProcessor;
@@ -35,6 +36,7 @@ class Processor
             'paystack' => new PaystackProcessor,
             'flutterwave' => new FlutterwaveProcessor,
             'payu' => new PayuProcessor,
+            'myfatoorah' => new MyFatoorahProcessor,
             default => throw new \InvalidArgumentException("Unsupported payment provider: {$provider}")
         };
     }
@@ -56,6 +58,7 @@ class Processor
             'paystack',
             'flutterwave',
             'payu',
+            'myfatoorah',
         ];
     }
 

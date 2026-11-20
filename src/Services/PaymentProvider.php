@@ -33,6 +33,8 @@ class PaymentProvider
 
     public const PAYU = 'payu';
 
+    public const MYFATOORAH = 'myfatoorah';
+
     public const DIRECT_DEBIT = 'direct_debit';
 
     public const MANUAL = 'manual';
@@ -340,6 +342,17 @@ class PaymentProvider
                 'payu.enabled' => $enabled,
                 'payu.supported_currencies' => $supported,
             ],
+            static::MYFATOORAH => [
+                'myfatoorah.id' => $provider,
+                'myfatoorah.api_key' => $get('api_key') ?? $get('token'),
+                'myfatoorah.webhook_secret' => $get('webhook_secret'),
+                'myfatoorah.country_iso' => $get('country_iso', 'KWT'),
+                'myfatoorah.test_mode' => $testMode,
+                'myfatoorah.mode' => $mode,
+                'myfatoorah.webhook_url' => $data['webhook_url'] ?? null,
+                'myfatoorah.enabled' => $enabled,
+                'myfatoorah.supported_currencies' => $supported,
+            ],
             static::WALLET => [
                 'wallet.id' => $provider,
                 'wallet.enabled' => $enabled,
@@ -404,6 +417,11 @@ class PaymentProvider
     public static function payu(): ?PaymentMethod
     {
         return static::findProvider(static::PAYU);
+    }
+
+    public static function myfatoorah(): ?PaymentMethod
+    {
+        return static::findProvider(static::MYFATOORAH);
     }
 
     public static function wallet(): ?PaymentMethod

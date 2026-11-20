@@ -201,7 +201,7 @@ class Payment extends Model
     {
         return $this->update([
             'status' => self::STATUS_FAILED,
-            'failure_reason' => $reason,
+            'note' => $reason,
         ]);
     }
 

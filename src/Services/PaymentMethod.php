@@ -36,6 +36,7 @@ class PaymentMethod implements Arrayable, Jsonable, JsonSerializable
             PaymentProvider::PAYSTACK,
             PaymentProvider::XENDIT,
             PaymentProvider::FLUTTERWAVE => $data['public_key'] ?? null,
+            PaymentProvider::MYFATOORAH => $data['api_key'] ?? $data['token'] ?? null,
             default => $data['public_key'] ?? $data['client_id'] ?? $data['key'] ?? null,
         };
 

@@ -341,6 +341,7 @@ Route::post('stripe/webhook', [Webhook\StripeController::class, 'handleWebhook']
 Route::post('paypal/webhook', [Payment\PaypalController::class, 'webhook'])->name('paypal.webhook');
 Route::post('razorpay/webhook', [Payment\RazorpayController::class, 'webhook'])->name('razorpay.webhook');
 Route::post('gocardless/webhook', [Webhook\GoCardlessController::class, 'handleWebhook'])->name('gocardless.webhook');
+Route::post('myfatoorah/webhook', [Webhook\MyFatoorahController::class, 'handleWebhook'])->name('myfatoorah.webhook');
 
 // Payments
 Route::group(['prefix' => 'payment', 'as' => 'payment.'], function () {
