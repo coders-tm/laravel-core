@@ -60,7 +60,7 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
             'paymentable_type' => $isModel ? $source->getMorphClass() : null,
             'paymentable_id' => $isModel ? $payable->getSourceId() : null,
             'provider' => $this->getProvider(),
-            'transaction_id' => 'MF_PENDING_'.uniqid(),
+            'transaction_id' => 'MF_PENDING_' . uniqid(),
             'amount' => $payable->getGrandTotal(),
             'status' => Payment::STATUS_PENDING,
             'note' => 'MyFatoorah payment initiated',
@@ -73,23 +73,25 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
             ]),
         ]);
 
-        $customerName = trim($payable->getCustomerFirstName().' '.$payable->getCustomerLastName());
+        $customerName = trim($payable->getCustomerFirstName() . ' ' . $payable->getCustomerLastName());
         if (empty($customerName)) {
             $customerName = 'Valued Customer';
         }
 
         $email = $payable->getCustomerEmail() ?: 'customer@example.com';
-        $phone = $payable->getCustomerPhone() ?: '';
+        $rawPhone = $payable->getCustomerPhone() ?: '';
+        $digits = preg_replace('/\D+/', '', $rawPhone) ?? '';
+        $mobile = strlen($digits) > 11 ? substr($digits, -11) : $digits;
 
         $successUrl = $this->getSuccessUrl(['state' => $payment->uuid]);
         $errorUrl = $this->getCancelUrl(['state' => $payment->uuid]);
 
+        $paymentMethodId = (int) ($request->input('payment_method_id') ?? $request->input('paymentMethodId') ?? 0);
+
         $params = [
-            'PaymentMethodId' => 0,
             'CustomerName' => $customerName,
             'DisplayCurrencyIso' => $currency,
             'CustomerEmail' => $email,
-            'CustomerMobile' => $phone,
             'InvoiceValue' => $amount,
             'CallBackUrl' => $successUrl,
             'ErrorUrl' => $errorUrl,
@@ -105,11 +107,38 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
             ],
         ];
 
+        if ($mobile !== '') {
+            $params['CustomerMobile'] = $mobile;
+        }
+
         try {
-            $response = $myfatoorah->executePayment($params);
+            if ($paymentMethodId > 0) {
+                $executeParams = array_merge($params, [
+                    'PaymentMethodId' => $paymentMethodId,
+                ]);
+                $response = $myfatoorah->executePayment($executeParams);
+            } else {
+                $sendParams = array_merge($params, [
+                    'NotificationOption' => 'LNK',
+                ]);
+                $response = $myfatoorah->sendPayment($sendParams);
+            }
         } catch (\Throwable $e) {
-            $payment->markAsFailed('Failed to create MyFatoorah payment: '.$e->getMessage());
-            throw $e;
+            // If executePayment failed, attempt fallback to sendPayment
+            if ($paymentMethodId > 0) {
+                try {
+                    $sendParams = array_merge($params, [
+                        'NotificationOption' => 'LNK',
+                    ]);
+                    $response = $myfatoorah->sendPayment($sendParams);
+                } catch (\Throwable) {
+                    $payment->markAsFailed('Failed to create MyFatoorah payment: ' . $e->getMessage());
+                    throw $e;
+                }
+            } else {
+                $payment->markAsFailed('Failed to create MyFatoorah payment: ' . $e->getMessage());
+                throw $e;
+            }
         }
 
         $data = $response['Data'] ?? [];
@@ -247,11 +276,11 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
         } catch (PaymentException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('MyFatoorah success callback error: '.$e->getMessage(), [
+            Log::error('MyFatoorah success callback error: ' . $e->getMessage(), [
                 'request' => $request->all(),
             ]);
 
-            return CallbackResult::failed('Payment verification failed: '.$e->getMessage());
+            return CallbackResult::failed('Payment verification failed: ' . $e->getMessage());
         }
     }
 
@@ -271,7 +300,7 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
                 }
             }
         } catch (\Throwable $e) {
-            Log::error('MyFatoorah cancel callback error: '.$e->getMessage());
+            Log::error('MyFatoorah cancel callback error: ' . $e->getMessage());
         }
 
         return CallbackResult::success(
@@ -327,7 +356,7 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
         } catch (RefundException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            return RefundResult::failed('MyFatoorah refund error: '.$e->getMessage());
+            return RefundResult::failed('MyFatoorah refund error: ' . $e->getMessage());
         }
     }
 }
