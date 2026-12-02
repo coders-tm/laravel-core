@@ -252,6 +252,16 @@ class MyFatoorahProcessor extends AbstractPaymentProcessor implements PaymentPro
             $response = $myfatoorah->getPaymentStatus($key, $keyType);
             $data = $response['Data'] ?? [];
 
+            if (! $payment) {
+                $refUuid = $data['UserDefinedField'] ?? $data['CustomerReference'] ?? null;
+                if ($refUuid) {
+                    $payment = Payment::where('uuid', $refUuid)->first();
+                }
+                if (! $payment && ! empty($data['InvoiceId'])) {
+                    $payment = Payment::where('transaction_id', (string) $data['InvoiceId'])->first();
+                }
+            }
+
             $invoiceStatus = strtolower((string) ($data['InvoiceStatus'] ?? ''));
 
             if ($invoiceStatus !== 'paid') {
