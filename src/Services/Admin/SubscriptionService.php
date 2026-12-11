@@ -18,12 +18,18 @@ class SubscriptionService
      *
      * @param  User  $user  The user for whom the subscription is being created or updated.
      * @param  array  $data  The subscription data, including plan, status, dates, etc.
-     * @param  Subscription|null  $subscription  An existing subscription to update, or null to create a new one.
+     * @param  Subscription|null  $subscription  An existing subscription to update, or null to create a new one. An ended subscription is replaced by a new one.
      * @return Subscription The created or updated subscription instance.
      */
     public function createOrUpdate($user, array $data, $subscription = null)
     {
         $plan = Plan::findOrFail($data['plan']);
+
+        // An ended subscription keeps its cancellation history, so assigning a plan starts a fresh subscription.
+        if ($subscription?->ended()) {
+            $data['type'] ??= $subscription->type;
+            $subscription = null;
+        }
 
         if (! $subscription) {
             $subscription = $user->newSubscription($data['type'] ?? 'default', $plan)
